@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { carregarAppsScript } from './google-falso.js';
 
 function ambiente() {
-  const g = carregarAppsScript({ agora: '2026-11-27T09:00:00-03:00', arquivos: ['contas/Contas.gs'] });
+  const g = carregarAppsScript({ agora: '2026-11-27T09:00:00-03:00', arquivos: ['contas/Contas.gs', 'contas/Dados.gs'] });
   const token = (nome, perfil) => g.ctx.criarAcessoContas(nome, perfil).token;
   return { ...g, admin: token('PC Mariana', 'admin'), aparelho: token('PC Produção', 'aparelho') };
 }

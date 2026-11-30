@@ -4,6 +4,7 @@ import { criarStore } from './data/store.js';
 import { criarAdaptadorLocal } from './data/adapters/local.js';
 import { aoPoderInstalar, instalarApp } from './core/instalar.js';
 import { podeContas, puxarContas, ligarEnvioContas, conexaoContas, registrarVerificador, trocarSenhaNaPlanilha } from './core/contas.js';
+import { criarSincronia, abrirSessaoDados, fecharSessaoDados, conexaoDados } from './core/dados-planilha.js';
 import { criarAcoes } from './data/acoes/index.js';
 import { dadosDemonstracao } from './data/demo.js';
 import { atualizarDemonstracaoSePreciso } from './data/acoes/dados.js';
@@ -18,15 +19,57 @@ import { iniciais, combinaTexto } from './core/util.js';
 import { combinaOP, statusExibidoOP, statusExibidoFA } from './data/regras.js';
 
 const raiz = document.getElementById('raiz');
-let store, acoes, roteador, usuario = null;
-// Senha digitada no login, guardada só na memória até a troca obrigatória da senha provisória
-// (para provar a senha atual à planilha de usuários). Nunca é gravada.
+let store, acoes, roteador, usuario = null, sincronia = null;
+// Senha digitada no login, guardada só na memória desta página (nunca é gravada): prova a senha atual na troca
+// obrigatória da senha provisória e registra o verificador do host quando ele conecta o token admin.
 let senhaDoLogin = '';
 
-/** Depois de entrar: guarda a senha na memória e, no aparelho do host, atualiza o verificador da planilha. */
+/**
+ * Depois de entrar: guarda a senha na memória, no aparelho do host atualiza o verificador da planilha
+ * e abre a sessão que salva os dados do projeto na planilha (para aparecerem em todos os aparelhos).
+ */
 function aposEntrar(login, senha) {
   senhaDoLogin = senha;
-  registrarVerificador(login, senha).catch(() => {});
+  registrarVerificador(login, senha).catch(() => {})
+    .then(() => abrirSessaoDados(login, senha))
+    .then(c => c && sincronia?.iniciar())
+    .catch(e => toast('Os dados não estão sendo salvos na planilha: ' + e.message, 'erro'));
+}
+
+/** O host escolhe, uma vez por aparelho, quando a planilha e este aparelho têm dados diferentes. */
+function decidirDados({ local, remoto }) {
+  const conta = e => `${(e.ops || []).length} OPs, ${(e.fas || []).length} FAs e ${(e.obras || []).length} obras`;
+  return new Promise(resolve => {
+    let escolha = 'planilha';
+    const m = modal({
+      titulo: 'Qual versão dos dados vale?',
+      descricao: `A planilha já tem dados do projeto (${conta(remoto)}) e este aparelho tem outros (${conta(local)}).`,
+      corpo: html`<div class="check-list">
+        <label><input type="radio" name="escolha" value="planilha" checked><span><strong>Usar os da planilha</strong><span class="subline">Este aparelho passa a mostrar o que já está na planilha.</span></span></label>
+        <label><input type="radio" name="escolha" value="aparelho"><span><strong>Enviar os deste aparelho</strong><span class="subline">Substitui os dados da planilha para todos os aparelhos.</span></span></label></div>`,
+      rotuloOk: 'Continuar', rotuloCancelar: 'Decidir depois',
+      onOk: d => { escolha = d.escolha === 'aparelho' ? 'aparelho' : 'planilha'; },
+    });
+    const obs = new MutationObserver(() => { if (!document.body.contains(m.form)) { obs.disconnect(); resolve(escolha); } });
+    obs.observe(document.body, { childList: true });
+  });
+}
+
+/** Indicador na barra lateral: onde os dados do projeto estão sendo salvos. */
+function mostrarSincronia(e = sincronia?.estado()) {
+  const el = document.querySelector('[data-sincronia]');
+  if (!el || !e) return;
+  const textos = {
+    desligado: ['Dados só neste aparelho', 'local'],
+    ok: ['Dados salvos na planilha', 'ok'],
+    sincronizando: [e.pendentes ? `Salvando na planilha (${e.pendentes})…` : 'Salvando na planilha…', 'ok'],
+    offline: [`Sem conexão${e.pendentes ? ` · ${e.pendentes} a enviar` : ''}`, 'aviso'],
+    erro: ['Dados não salvos na planilha', 'erro'],
+  };
+  const [texto, tipo] = textos[e.situacao] || textos.desligado;
+  el.className = 'connection ' + tipo;
+  el.title = e.mensagem || texto;
+  el.lastElementChild.textContent = texto;
 }
 
 function usuarioAtual() {
@@ -62,6 +105,17 @@ async function iniciar() {
   // Contas compartilhadas pela planilha (se este aparelho estiver conectado): traz as mais novas e envia as daqui.
   if (podeContas(conexaoContas())) await puxarContas(store, conexaoContas(), 4000).catch(() => 0);
   ligarEnvioContas(store);
+  // Dados do projeto (OPs, FAs, obras…) compartilhados pela planilha de usuários: liga depois do login.
+  sincronia = criarSincronia(store, { decidir: decidirDados });
+  sincronia.aoMudarEstado(e => mostrarSincronia(e));
+  // Usuários e permissões conectou ou desconectou o token admin deste aparelho.
+  window.addEventListener('simulflow:conexao-dados', () => {
+    if (!usuario) return;
+    if (!conexaoDados()) { sincronia.parar(); return; }
+    // Acabou de conectar o token admin: registra o verificador da senha do host (para o tablet dele abrir sessão).
+    if (senhaDoLogin) registrarVerificador(usuarioAtual().login, senhaDoLogin).catch(() => {});
+    sincronia.iniciar();
+  });
   store.adaptador.observarExterno(() => store.recarregar());
   store.assinar(() => {
     if (usuario && !auth.usuarioDaSessao(store)) { encerrar('Sua sessão foi encerrada.'); return; }
@@ -95,9 +149,12 @@ function telaInicial(mensagem = '') {
   if (!usuario) return telaLogin(mensagem);
   if (usuario.trocarSenha) return telaTrocarSenha(true);
   montarShell();
+  if (conexaoDados()) sincronia?.iniciar();
 }
 
 function encerrar(msg) {
+  sincronia?.parar();
+  fecharSessaoDados();
   auth.sair();
   usuario = null;
   roteador?.parar();
@@ -158,6 +215,7 @@ function telaCriarHost() {
     const credencial = await auth.gerarCredencial(d.senha);
     const host = acoes.usuarios.criarHost({ login: d.login, nome: d.nome, credencial });
     auth.iniciarSessao(host);
+    senhaDoLogin = d.senha;
     telaInicial();
   });
   raiz.querySelector('[data-ja-tenho]').addEventListener('click', () => telaJaTenhoConta(telaCriarHost));
@@ -257,7 +315,7 @@ function montarShell() {
     <aside class="sidebar" aria-label="Menu principal">
       <a href="#/" class="brand"><span class="brand-mark">${ic('workflow', 22)}</span><span class="brand-text"><strong>${config.app.nome}</strong><span class="brand-sub">${config.app.subtitulo}</span></span></a>
       <div class="nav-caption">ÁREA DE TRABALHO</div><nav class="nav-list" id="nav"></nav>
-      <div class="sidebar-bottom"><div class="connection"><i class="live-dot"></i>Setores conectados</div><div class="sidebar-footer">${config.app.nome} · v${config.app.versao}</div></div>
+      <div class="sidebar-bottom"><div class="connection local" data-sincronia><i class="live-dot"></i><span>Dados só neste aparelho</span></div><div class="sidebar-footer">${config.app.nome} · v${config.app.versao}</div></div>
     </aside>
     <div class="workspace"><header class="topbar">
       <div class="breadcrumbs"><button class="btn ghost icon mobile-menu" data-menu aria-label="Abrir menu" title="Abrir menu">${ic('menu')}</button>
@@ -286,6 +344,7 @@ function montarShell() {
   atualizarShell();
   roteador = criarRoteador({ container: raiz.querySelector('#app'), contexto });
   roteador.iniciar();
+  mostrarSincronia();
 }
 
 assinar('aba', ({ id, titulo }) => {

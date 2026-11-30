@@ -16,7 +16,10 @@
 .nav-count { margin-left: auto; background: var(--primary); color: #fff; font-size: 10px; padding: 1px 6px; border-radius: 4px; }
 .sidebar-bottom { margin-top: auto; padding: 20px; font-size: 11px; }
 .connection { display: flex; align-items: center; gap: 7px; margin-bottom: 10px; }
-.live-dot { display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: #34c38f; box-shadow: 0 0 0 3px rgba(52, 195, 143, .18); }
+.live-dot { display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: #34c38f; box-shadow: 0 0 0 3px rgba(52, 195, 143, .18); flex: none; }
+.connection.local .live-dot { background: #93a1b7; box-shadow: 0 0 0 3px rgba(147, 161, 183, .18); }
+.connection.aviso .live-dot { background: #f1b44c; box-shadow: 0 0 0 3px rgba(241, 180, 76, .2); }
+.connection.erro .live-dot { background: #f46a6a; box-shadow: 0 0 0 3px rgba(244, 106, 106, .2); }
 
 .workspace { margin-left: 236px; min-height: 100vh; display: flex; flex-direction: column; transition: margin .2s; min-width: 0; }
 .collapsed .sidebar { width: 68px; }
