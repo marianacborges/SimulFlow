@@ -8,7 +8,6 @@
  *   - aparelho: lê e envia contas;
  *   - admin: tudo isso, mais criar e revogar acessos (o host, na página Usuários e permissões).
  * Vale sempre o registro mais novo de cada conta (atualizadoEm, ou criadoEm se nunca foi editada).
- * Os DADOS DO PROJETO (OPs, FAs, obras…) ficam nas abas Dados e Sessões: veja a parte "Dados" deste código.
  */
 var CONTAS = {
   ABA_USUARIOS: 'Usuários',
@@ -37,17 +36,10 @@ function planilhaContas() {
   return SpreadsheetApp.openById(id);
 }
 
-/** Abas da planilha e os seus títulos (Dados e Sessões vêm da parte "Dados" do código). */
-function abasDaPlanilhaContas() {
-  var abas = [[CONTAS.ABA_USUARIOS, CAB_USUARIOS], [CONTAS.ABA_ACESSOS, CAB_ACESSOS]];
-  if (typeof DADOS !== 'undefined') abas.push([DADOS.ABA_DADOS, CAB_DADOS], [DADOS.ABA_SESSOES, CAB_SESSOES]);
-  return abas;
-}
-
 function prepararContas(ss) {
   ss = ss || planilhaContas();
   try { PropertiesService.getScriptProperties().setProperty('PLANILHA_ID', ss.getId()); } catch (e) { /* segue */ }
-  abasDaPlanilhaContas().forEach(function (par) {
+  [[CONTAS.ABA_USUARIOS, CAB_USUARIOS], [CONTAS.ABA_ACESSOS, CAB_ACESSOS]].forEach(function (par) {
     var aba = ss.getSheetByName(par[0]) || ss.insertSheet(par[0]);
     var r = aba.getRange(1, 1, 1, par[1].length);
     r.setNumberFormat('@'); r.setValues([par[1]]); r.setFontWeight('bold');
@@ -65,7 +57,7 @@ function prepararContas(ss) {
 
 function abaContas(nome) {
   var ss = planilhaContas();
-  if (abasDaPlanilhaContas().some(function (par) { return !ss.getSheetByName(par[0]); })) prepararContas(ss);
+  if (!ss.getSheetByName(CONTAS.ABA_USUARIOS) || !ss.getSheetByName(CONTAS.ABA_ACESSOS)) prepararContas(ss);
   var aba = ss.getSheetByName(nome);
   // Planilha criada numa versão anterior: apaga a coluna E-mail (o cadastro não tem mais e-mail)...
   if (nome === CONTAS.ABA_USUARIOS && texto(aba.getRange(1, 2).getValue()) === 'E-mail') removerColunaEmail(aba);
@@ -219,7 +211,6 @@ function criarAcessoContas(nome, perfil) {
 
 function autenticarContas(token) {
   if (!token) throw ErroContas('Token de acesso ausente. Configure a planilha de usuários neste aparelho.', 401);
-  if (/^sfs_/.test(token) && typeof autenticarSessao === 'function') return autenticarSessao(token);
   var hash = sha256Hex(token);
   var a = lerAcessos().filter(function (x) { return x.hash === hash; })[0];
   if (!a || !a.ativo) throw ErroContas('Token inválido ou revogado', 401);
@@ -232,10 +223,10 @@ function autenticarContas(token) {
 // ---------------- API ----------------
 
 var ACOES_PLANILHA_CONTAS = {
-  'status': { perfis: ['leitura', 'sessao', 'aparelho', 'admin'], executar: function (corpo, acesso) {
+  'status': { perfis: ['leitura', 'aparelho', 'admin'], executar: function (corpo, acesso) {
     return { perfil: acesso.perfil, nome: acesso.nome, versao: CONTAS.VERSAO, tipo: 'contas', agora: new Date(agoraAtual()).toISOString() };
   } },
-  'contas.listar': { perfis: ['leitura', 'sessao', 'aparelho', 'admin'], executar: function () { return { usuarios: listarContas() }; } },
+  'contas.listar': { perfis: ['leitura', 'aparelho', 'admin'], executar: function () { return { usuarios: listarContas() }; } },
   'contas.salvar': { perfis: ['aparelho', 'admin'], executar: function (corpo) { return salvarContas(corpo.usuarios); } },
   'contas.senha': { perfis: ['leitura', 'aparelho', 'admin'], executar: function (corpo) { return trocarSenhaPropria(corpo); } },
   'contas.verificador': { perfis: ['admin'], executar: function (corpo) { return definirVerificador(corpo.login, corpo.verificador); } },
@@ -262,7 +253,7 @@ function doPost(e) {
   try {
     return jsonContas(travaContas(function () {
       var acesso = autenticarContas(corpo.token);
-      var acao = ACOES_PLANILHA_CONTAS[corpo.acao] || (typeof ACOES_DADOS !== 'undefined' ? ACOES_DADOS[corpo.acao] : null);
+      var acao = ACOES_PLANILHA_CONTAS[corpo.acao];
       if (!acao) throw ErroContas('Ação desconhecida: ' + corpo.acao, 404);
       if (acao.perfis.indexOf(acesso.perfil) < 0) throw ErroContas('O acesso "' + acesso.nome + '" (' + acesso.perfil + ') não permite esta ação', 403);
       var r = acao.executar(corpo, acesso);
@@ -295,7 +286,7 @@ function onOpen() {
 
 function menuPrepararContas() {
   prepararContas(planilhaContas());
-  try { SpreadsheetApp.getUi().alert('Planilha preparada: abas ' + abasDaPlanilhaContas().map(function (p) { return p[0]; }).join(', ') + '.'); } catch (e) { /* executado no editor */ }
+  try { SpreadsheetApp.getUi().alert('Planilha de usuários preparada: abas Usuários e Acessos.'); } catch (e) { /* executado no editor */ }
 }
 
 function menuTokenContas() {

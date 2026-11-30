@@ -116,30 +116,6 @@ export function criarStore(adaptador) {
       ouvintes.add(fn);
       return () => ouvintes.delete(fn);
     },
-    /**
-     * Aplica registros vindos da planilha de dados (outro aparelho gravou): [{ colecao, id, registro|null }].
-     * Não mexe nas contas (usuarios) nem registra auditoria: só guarda e avisa as telas.
-     */
-    aplicarExternos(mudancas) {
-      let mudou = 0;
-      for (const { colecao, id, registro } of mudancas || []) {
-        if (colecao === 'config') { if (registro) { estado.config = normalizar({ config: registro }).config; mudou++; } continue; }
-        if (colecao === 'usuarios' || !COLECOES.includes(colecao)) continue;
-        const lista = estado[colecao];
-        const i = lista.findIndex(r => r.id === id);
-        if (registro === null) { if (i >= 0) { lista.splice(i, 1); mudou++; } } else if (i >= 0) { lista[i] = clonar(registro); mudou++; } else { lista.push(clonar(registro)); mudou++; }
-      }
-      if (mudou) { persistir(); notificar(); }
-      return mudou;
-    },
-    /** Troca todos os dados do projeto pelos da planilha, mantendo as contas deste aparelho. */
-    substituirDados(dados) {
-      const novo = normalizar({ ...clonar(dados || {}), usuarios: estado.usuarios });
-      if (!dados?.config) novo.config = estado.config;
-      estado = novo;
-      persistir();
-      notificar();
-    },
     /** Recarrega do adaptador (ex.: outra aba do navegador gravou). */
     recarregar() {
       store.carregar();

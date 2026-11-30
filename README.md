@@ -4,11 +4,11 @@ Acompanhamento de **OPs** (ordens de produção) e **FAs** (frentes/ações) ent
 Projetos/Obras, Almoxarifado e Qualidade.
 
 O SimulFlow é uma aplicação estática: HTML, CSS e JavaScript em módulos (ES modules). Não precisa
-de framework, build nem dependências. Os dados ficam no navegador (`localStorage`) e, com a planilha de
-usuários configurada, também numa planilha Google, que leva as alterações para todos os aparelhos (seção 9.1).
+de framework, build nem dependências. Os dados ficam no navegador (`localStorage`), atrás de uma
+camada que pode ser trocada por uma API depois.
 
-> **Protótipo.** Senhas (em hash) e dados ficam no navegador e na planilha Google. O hash PBKDF2 evita
-> senha em texto, mas **não substitui autenticação em servidor**. Para uso real é preciso servidor, banco
+> **Protótipo.** Senhas e dados ficam no navegador de quem usa. O hash PBKDF2 evita senha em
+> texto, mas **não substitui autenticação em servidor**. Para uso real é preciso servidor, banco
 > de dados, HTTPS, regras validadas no servidor e adequação à LGPD.
 
 ---
@@ -202,12 +202,12 @@ campo aparece nos formulários e nos detalhes da entidade e é gravado em `regis
 
 - **No sistema (host):** em **Configurações › Dados e backup**, *Exportar JSON completo* gera um
   backup com todos os dados, incluindo os usuários com senha em hash. *Importar JSON* substitui
-  tudo neste navegador e, com a planilha de usuários configurada, em todos os aparelhos.
+  tudo neste navegador.
 - **Pelo comando:** `importar <backup.json>` instala o backup como `data/dados-iniciais.json`.
   Cada navegador que abrir o sistema pela primeira vez já começa com esses dados (o host também pode
   carregá-los em Configurações). `exportar` guarda a configuração do projeto (abas, campos,
-  `app.json`) e os dados iniciais em `backups/`. Os dados do dia a dia ficam no navegador e na planilha
-  de usuários; exporte-os pela tela.
+  `app.json`) e os dados iniciais em `backups/`. Os dados do dia a dia ficam no navegador; exporte-os
+  pela tela.
 
 ## 7. Modelo de dados (resumo)
 
@@ -255,12 +255,11 @@ Aba para contar os colaboradores presentes no dia lendo a tag NFC do crachá pel
 Publicação no GitHub Pages, criação da planilha, primeira tag e teste com cartão real:
 **[docs/presenca.md](docs/presenca.md)**.
 
-## 9.1 Planilha de usuários (a mesma conta e os mesmos dados em todos os aparelhos)
+## 9.1 Planilha de usuários (a mesma conta em todos os aparelhos)
 
 As contas (usuário, nome e senha em hash) podem ficar numa planilha Google só de usuários, ligada à
 página **Usuários e permissões**. Com o token de leitura embutido em `config/app.json`
-(`planilhaUsuarios`), qualquer aparelho entra com o mesmo usuário e senha. Os **dados do projeto** (OPs, FAs,
-obras…) também ficam nessa planilha, nas abas Dados e Sessões: o que for alterado num aparelho aparece nos outros.
+(`planilhaUsuarios`), qualquer aparelho entra com o mesmo usuário e senha.
 Como criar e conectar: **[docs/usuarios.md](docs/usuarios.md)**.
 
 ## 10. Testes

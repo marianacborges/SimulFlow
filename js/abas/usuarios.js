@@ -131,7 +131,6 @@ export default {
           await puxarContas(ctx.store, c);
           await enviarContas(ctx.store, c, true);
           toast(`Planilha de usuários conectada (${c.perfil}): contas enviadas`);
-          window.dispatchEvent(new Event('simulflow:conexao-dados'));
           planilha.acessos = null; carregarAcessos(ctx); ctx.rerender();
         },
         'planilha-sincronizar': async () => {
@@ -143,7 +142,6 @@ export default {
         'planilha-desconectar': async () => {
           if (!(await confirmar('Desconectar a planilha de usuários?', 'Este aparelho deixa de enviar e receber contas. As contas continuam na planilha e neste aparelho.', 'Desconectar'))) return;
           limparConexaoContas(); planilha.acessos = null; ctx.rerender();
-          window.dispatchEvent(new Event('simulflow:conexao-dados'));
         },
         'planilha-acesso-novo': () => modal({
           titulo: 'Novo acesso', descricao: 'Cada acesso recebe o seu próprio token.',

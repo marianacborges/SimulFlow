@@ -68,7 +68,7 @@ const comandos = {
     const inicio = args.find(a => a.startsWith('--relogio='))?.slice(10);
     const contas = args.includes('--contas'); // planilha de usuários (apps-script/contas/Contas.gs)
     const { carregarAppsScript } = await import(new URL('../apps-script/testes/google-falso.js', import.meta.url));
-    const g = carregarAppsScript({ relogioReal: true, ...(contas ? { arquivos: ['contas/Contas.gs', 'contas/Dados.gs'] } : {}) });
+    const g = carregarAppsScript({ relogioReal: true, ...(contas ? { arquivos: ['contas/Contas.gs'] } : {}) });
     if (inicio) {
       if (Number.isNaN(Date.parse(inicio))) falhar('Use --relogio=AAAA-MM-DDTHH:MM:SS-03:00');
       g.relogio.definir(inicio);
