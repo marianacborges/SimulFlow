@@ -3,6 +3,7 @@ import { autorizar, auditar } from './base.js';
 import { ehHost } from '../../core/permissoes.js';
 import { COLECOES, configPadrao, validarBackup } from '../store.js';
 import { dadosDemonstracao, VERSAO_DEMO } from '../demo.js';
+import { uid } from '../../core/util.js';
 
 function manterUsuarios(store, novos) {
   const estado = { config: { ...configPadrao(), ...(novos.config || {}) } };
@@ -11,6 +12,8 @@ function manterUsuarios(store, novos) {
   estado.auditoria = [...store.todos('auditoria'), ...(novos.auditoria || [])];
   estado.config.politicas = store.config.politicas;
   estado.config.dashboardMaxDias = store.config.dashboardMaxDias;
+  // Nova "geração": na sincronização, estes dados substituem os da nuvem em vez de serem juntados a eles.
+  estado.config.geracao = uid('g-');
   return estado;
 }
 
@@ -36,6 +39,8 @@ export function atualizarDemonstracaoSePreciso(store) {
   const estado = manterUsuarios(store, novos);
   estado.tiposEnsaio = store.todos('tiposEnsaio').length ? store.todos('tiposEnsaio') : novos.tiposEnsaio;
   estado.config.demoVersao = VERSAO_DEMO;
+  // Atualização automática: não troca a "geração", para não passar por cima de dados novos da nuvem.
+  if (store.config.geracao) estado.config.geracao = store.config.geracao; else delete estado.config.geracao;
   const vistos = new Set();
   estado.auditoria = estado.auditoria.filter(r => !vistos.has(r.id) && vistos.add(r.id));
   estado.auditoria.push({ id: 'au-demo-v' + VERSAO_DEMO, em: new Date().toISOString(), atorId: null, ator: 'Sistema', acao: 'Demonstração atualizada (mais OPs, FAs e materiais)', entidade: 'sistema', entidadeId: null, obraId: null, antes: null, depois: null, nota: 'Só dados de demonstração foram substituídos', turno: '', criadoEm: new Date().toISOString() });
@@ -55,4 +60,5 @@ export function importarBackup(store, u, pacote) {
   autorizar(store, u, ehHost(u), 'importar backup', {}, 'Ação exclusiva do host');
   validarBackup(pacote);
   store.importar(pacote);
+  store.transacao(() => store.definirConfig({ geracao: uid('g-') }));
 }

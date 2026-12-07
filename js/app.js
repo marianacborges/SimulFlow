@@ -13,6 +13,8 @@ import { criarRoteador } from './core/router.js';
 import { assinar } from './core/eventos.js';
 import { aplicarTema, alternarTema, temaEfetivo } from './core/tema.js';
 import { logoAcesso } from './core/logo.js';
+import { configNuvem, criarNuvem } from './core/nuvem.js';
+import { iniciarSincronia } from './core/sincronia.js';
 import { html, ic, toast, modal, campo } from './core/ui.js';
 import { iniciais, combinaTexto } from './core/util.js';
 import { combinaOP, statusExibidoOP, statusExibidoFA } from './data/regras.js';
@@ -22,6 +24,8 @@ let store, acoes, roteador, usuario = null;
 // Senha digitada no login, guardada só na memória até a troca obrigatória da senha provisória
 // (para provar a senha atual à planilha de usuários). Nunca é gravada.
 let senhaDoLogin = '';
+// Sincronização dos dados com a nuvem (Supabase), quando config/app.json › nuvem estiver preenchido.
+let sincronia = null, estadoNuvem = null;
 
 /** Depois de entrar: guarda a senha na memória e, no aparelho do host, atualiza o verificador da planilha. */
 function aposEntrar(login, senha) {
@@ -62,6 +66,9 @@ async function iniciar() {
   // Contas compartilhadas pela planilha (se este aparelho estiver conectado): traz as mais novas e envia as daqui.
   if (podeContas(conexaoContas())) await puxarContas(store, conexaoContas(), 4000).catch(() => 0);
   ligarEnvioContas(store);
+  ligarNuvem();
+  // Espera um pouco a primeira sincronização, para já abrir com os dados mais novos (sem travar se demorar).
+  if (sincronia) await Promise.race([sincronia.sincronizar(), new Promise(r => setTimeout(r, 5000))]);
   store.adaptador.observarExterno(() => store.recarregar());
   store.assinar(() => {
     if (usuario && !auth.usuarioDaSessao(store)) { encerrar('Sua sessão foi encerrada.'); return; }
@@ -71,6 +78,32 @@ async function iniciar() {
   ['click', 'keydown', 'pointerdown'].forEach(t => document.addEventListener(t, () => auth.tocarSessao(), { passive: true }));
   setInterval(() => { if (usuario && !auth.usuarioDaSessao(store)) encerrar('Sessão encerrada após período sem uso.'); }, 30000);
   telaInicial();
+}
+
+function ligarNuvem() {
+  const cn = configNuvem();
+  if (!cn) return;
+  sincronia = iniciarSincronia(store, criarNuvem(cn), {
+    equipe: cn.equipe, intervaloSegundos: cn.intervaloSegundos,
+    aoMudar: e => { estadoNuvem = e; mostrarNuvem(); },
+  });
+}
+
+const TEXTOS_NUVEM = {
+  'em-dia': ['Sincronizado', 'green'], sincronizando: ['Sincronizando…', 'blue'], pendente: ['Alterações a enviar', 'blue'],
+  offline: ['Sem internet · salvo no aparelho', 'amber'], erro: ['Erro na sincronização', 'red'],
+};
+
+/** Indicador no rodapé da barra lateral: situação da sincronização (clique = sincronizar agora). */
+function mostrarNuvem() {
+  const el = document.getElementById('nuvem');
+  if (!el) return;
+  if (!sincronia) { el.innerHTML = '<i class="live-dot gray"></i>Dados só neste aparelho'; el.title = 'A sincronização com a nuvem não está configurada'; return; }
+  const e = estadoNuvem || { situacao: 'sincronizando' };
+  const [texto, cor] = TEXTOS_NUVEM[e.situacao] || TEXTOS_NUVEM.sincronizando;
+  el.innerHTML = String(html`<i class="live-dot ${cor}"></i>${texto}`);
+  const hora = e.ultimaEm ? new Date(e.ultimaEm).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' }) : '';
+  el.title = [e.mensagem, hora && `Última sincronização às ${hora}`, e.tempoReal ? 'Aviso em tempo real ligado' : '', 'Clique para sincronizar agora'].filter(Boolean).join(' · ');
 }
 
 /** Remove o que sobrou do modo "dados na planilha" (retirado): os dados voltam a ficar só no navegador. */
@@ -257,7 +290,7 @@ function montarShell() {
     <aside class="sidebar" aria-label="Menu principal">
       <a href="#/" class="brand"><span class="brand-mark">${ic('workflow', 22)}</span><span class="brand-text"><strong>${config.app.nome}</strong><span class="brand-sub">${config.app.subtitulo}</span></span></a>
       <div class="nav-caption">ÁREA DE TRABALHO</div><nav class="nav-list" id="nav"></nav>
-      <div class="sidebar-bottom"><div class="connection"><i class="live-dot"></i>Setores conectados</div><div class="sidebar-footer">${config.app.nome} · v${config.app.versao}</div></div>
+      <div class="sidebar-bottom"><button type="button" class="connection" id="nuvem" aria-live="polite"></button><div class="sidebar-footer">${config.app.nome} · v${config.app.versao}</div></div>
     </aside>
     <div class="workspace"><header class="topbar">
       <div class="breadcrumbs"><button class="btn ghost icon mobile-menu" data-menu aria-label="Abrir menu" title="Abrir menu">${ic('menu')}</button>
@@ -277,6 +310,8 @@ function montarShell() {
   raiz.querySelector('[data-sair]').addEventListener('click', () => encerrar(''));
   raiz.querySelector('[data-senha]').addEventListener('click', alterarMinhaSenha);
   raiz.querySelector('[data-tema]').addEventListener('click', alternarTema);
+  raiz.querySelector('#nuvem').addEventListener('click', () => sincronia?.sincronizar());
+  mostrarNuvem();
   const botaoInstalar = raiz.querySelector('[data-instalar]');
   botaoInstalar.addEventListener('click', async () => { if (await instalarApp()) toast('SimulFlow instalado como aplicativo'); });
   aoPoderInstalar(pode => { botaoInstalar.hidden = !pode; });

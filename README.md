@@ -4,10 +4,10 @@ Acompanhamento de **OPs** (ordens de produção) e **FAs** (frentes/ações) ent
 Projetos/Obras, Almoxarifado e Qualidade.
 
 O SimulFlow é uma aplicação estática: HTML, CSS e JavaScript em módulos (ES modules). Não precisa
-de framework, build nem dependências. Os dados ficam no navegador (`localStorage`), atrás de uma
-camada que pode ser trocada por uma API depois.
+de framework, build nem dependências. Os dados ficam no navegador (`localStorage`) e são
+sincronizados entre os aparelhos pelo Supabase ([docs/nuvem.md](docs/nuvem.md)).
 
-> **Protótipo.** Senhas e dados ficam no navegador de quem usa. O hash PBKDF2 evita senha em
+> **Protótipo.** As senhas são conferidas no navegador de quem usa. O hash PBKDF2 evita senha em
 > texto, mas **não substitui autenticação em servidor**. Para uso real é preciso servidor, banco
 > de dados, HTTPS, regras validadas no servidor e adequação à LGPD.
 
@@ -261,6 +261,14 @@ As contas (usuário, nome e senha em hash) podem ficar numa planilha Google só 
 página **Usuários e permissões**. Com o token de leitura embutido em `config/app.json`
 (`planilhaUsuarios`), qualquer aparelho entra com o mesmo usuário e senha.
 Como criar e conectar: **[docs/usuarios.md](docs/usuarios.md)**.
+
+## 9.2 Sincronização dos dados (Supabase)
+
+OPs, FAs, obras, itens, estoque, ensaios, notificações e histórico são sincronizados entre os
+aparelhos pelo Supabase (`config/app.json › nuvem`). O app continua gravando primeiro no aparelho e
+funciona sem internet; a sincronização junta as alterações registro a registro, sem que uma apague a
+outra. O indicador no rodapé da barra lateral mostra a situação.
+Como funciona, segurança e banco de dados: **[docs/nuvem.md](docs/nuvem.md)**.
 
 ## 10. Testes
 

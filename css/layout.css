@@ -15,8 +15,14 @@
 .nav-link.active { background: var(--sidebar-active); color: #fff; box-shadow: inset 3px 0 #4b8af0; }
 .nav-count { margin-left: auto; background: var(--primary); color: #fff; font-size: 10px; padding: 1px 6px; border-radius: 4px; }
 .sidebar-bottom { margin-top: auto; padding: 20px; font-size: 11px; }
-.connection { display: flex; align-items: center; gap: 7px; margin-bottom: 10px; }
+.connection { display: flex; align-items: center; gap: 7px; margin-bottom: 10px; background: none; border: 0; padding: 0; color: inherit; font: inherit; cursor: pointer; text-align: left; }
+.connection:focus-visible { outline: 2px solid var(--primary); outline-offset: 3px; border-radius: 4px; }
 .live-dot { display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: #34c38f; box-shadow: 0 0 0 3px rgba(52, 195, 143, .18); }
+.live-dot { flex: none; }
+.live-dot.blue { background: #4b8af0; box-shadow: 0 0 0 3px rgba(75, 138, 240, .2); }
+.live-dot.amber { background: #e2a94a; box-shadow: 0 0 0 3px rgba(226, 169, 74, .2); }
+.live-dot.red { background: #f06a62; box-shadow: 0 0 0 3px rgba(240, 106, 98, .2); }
+.live-dot.gray { background: #93a1b7; box-shadow: none; }
 
 .workspace { margin-left: 236px; min-height: 100vh; display: flex; flex-direction: column; transition: margin .2s; min-width: 0; }
 .collapsed .sidebar { width: 68px; }
