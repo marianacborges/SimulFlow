@@ -96,7 +96,6 @@ const TEXTOS_NUVEM = {
 
 /** Indicador no rodapé da barra lateral: situação da sincronização (clique = sincronizar agora). */
 function mostrarNuvem() {
-  // O mesmo indicador aparece no rodapé da barra lateral e na barra de cima (visível no celular sem abrir o menu).
   for (const el of document.querySelectorAll('[data-nuvem]')) {
     if (!sincronia) { el.innerHTML = '<i class="live-dot gray"></i><span class="nuvem-texto">Dados só neste aparelho</span>'; el.title = 'A sincronização com a nuvem não está configurada'; continue; }
     const e = estadoNuvem || { situacao: 'sincronizando' };
@@ -299,7 +298,6 @@ function montarShell() {
         <button class="btn ghost icon hide-small" data-recolher title="Recolher ou expandir menu" aria-label="Recolher ou expandir menu">${ic('collapse')}</button>
         <span>Área de trabalho</span>${ic('chevronRight', 12)}<strong id="titulo-aba"></strong></div>
       <div class="top-actions"><div class="top-search">${ic('search')}<input id="busca-geral" type="search" placeholder="Buscar OP, FA ou item..." aria-label="Busca geral"><div class="top-search-results" id="resultados" hidden></div></div>
-        <button type="button" class="nuvem-topo" id="nuvem-topo" data-nuvem></button>
         <a href="#/notificacoes" class="btn ghost icon notify" id="sino" title="Notificações" aria-label="Notificações">${ic('bell', 18)}<span class="notify-count" hidden></span></a>
         <div class="user-block"><span class="avatar" id="avatar"></span><div class="user-text"><strong id="nome-usuario"></strong><small id="perfil-usuario"></small></div>
           <button class="btn ghost icon" data-instalar hidden title="Instalar o SimulFlow como aplicativo" aria-label="Instalar o SimulFlow como aplicativo">${ic('download')}</button>

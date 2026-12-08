@@ -87,7 +87,7 @@ function tabelaItens(ctx, itens, { destacar } = {}) {
   const { store } = ctx;
   const extras = store.todos('extras');
   if (!itens.length) return vazio('Nenhum item cadastrado.');
-  return html`<div class="table-scroll"><table><thead><tr><th>Item / série</th><th>Pedido</th><th>Etapa</th><th>Avanço</th><th>Prazo</th><th>Laudo</th><th>Status</th><th>Ações</th></tr></thead><tbody>
+  return html`<div class="table-scroll"><table><thead><tr><th>Item / série</th><th>Pedido</th><th>Etapa</th><th>Avanço</th><th>Prazo</th><th>Inspeção</th><th>Status</th><th>Ações</th></tr></thead><tbody>
     ${itens.map(i => {
       const st = statusItem(i, store.obter('ciclos', i.cicloId), store.todos('ensaios'), hoje(), extras);
       return html`<tr class="${i.id === destacar ? 'destacado' : ''}" id="item-${i.id}"><td><strong>${i.codigo}</strong><span class="subline">${[i.descricao, i.serie].filter(Boolean).join(' · ')}</span>${i.subprojetoId ? html`<span class="subline">${store.obter('obras', i.subprojetoId)?.nome}</span>` : ''}${i.opNumero ? html`<span class="subline">${i.opNumero}</span>` : ''}</td>

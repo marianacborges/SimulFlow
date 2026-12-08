@@ -16,9 +16,6 @@
 .nav-count { margin-left: auto; background: var(--primary); color: #fff; font-size: 10px; padding: 1px 6px; border-radius: 4px; }
 .sidebar-bottom { margin-top: auto; padding: 20px; font-size: 11px; }
 .connection { display: flex; align-items: center; gap: 7px; margin-bottom: 10px; background: none; border: 0; padding: 0; color: inherit; font: inherit; cursor: pointer; text-align: left; }
-.nuvem-topo { display: inline-flex; align-items: center; gap: 7px; height: 32px; padding: 0 10px; border: 1px solid var(--border); border-radius: 16px; background: var(--card); color: var(--muted); font: inherit; font-size: 12px; font-weight: 500; white-space: nowrap; cursor: pointer; }
-.nuvem-topo:hover { color: var(--fg); }
-.nuvem-topo:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
 .connection:focus-visible { outline: 2px solid var(--primary); outline-offset: 3px; border-radius: 4px; }
 .live-dot { display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: #34c38f; box-shadow: 0 0 0 3px rgba(52, 195, 143, .18); }
 .live-dot { flex: none; }
@@ -98,7 +95,6 @@
 }
 @media (max-width: 560px) {
   .top-search { display: none; }
-  .nuvem-topo { padding: 0 9px; font-size: 11px; }
   .breadcrumbs .ic:not(button .ic) { display: none; }
 }
 @media print {

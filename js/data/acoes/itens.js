@@ -80,7 +80,7 @@ export function atualizarAvanco(store, u, { id, realizado, turno, nota = '', sem
     exigir(config.app.turnos.includes(turno), 'Informe o turno');
     const novo = exigirNumero(realizado, 'a quantidade realizada', { min: 0 });
     exigir(novo <= i.previsto, `A quantidade realizada não pode passar de ${i.previsto}`);
-    if (novo >= i.previsto) exigir(podeConcluir(i), 'Conclusão bloqueada: aguardando laudo aprovado da Qualidade');
+    if (novo >= i.previsto) exigir(podeConcluir(i), 'Conclusão bloqueada: aguardando inspeção aprovada da Qualidade');
     const ciclo = store.obter('ciclos', i.cicloId);
     const atrasado = itemAtrasado(i, ciclo, store.todos('extras'));
     let obs = String(nota || '').trim();
@@ -108,20 +108,20 @@ export function moverParaEtapa(store, u, { id, etapaId }) {
   });
 }
 
-/** Laudo da Qualidade: Aprovado/Reprovado com observação obrigatória. */
+/** Inspeção da Qualidade: Aprovado/Reprovado com observação obrigatória. */
 export function registrarLaudo(store, u, { id, status, nota }) {
-  autorizar(store, u, regrasAcesso.laudo(u), 'laudo', { entidade: 'item', entidadeId: id }, 'Sem permissão para emitir laudos');
+  autorizar(store, u, regrasAcesso.laudo(u), 'inspeção', { entidade: 'item', entidadeId: id }, 'Sem permissão para registrar inspeções');
   return store.transacao(() => {
     const i = itemAtivo(store, id);
-    exigir(['Aprovado', 'Reprovado'].includes(status), 'Selecione o resultado do laudo');
-    const obs = exigirTexto(nota, 'a observação do laudo');
+    exigir(['Aprovado', 'Reprovado'].includes(status), 'Selecione o resultado da inspeção');
+    const obs = exigirTexto(nota, 'a observação da inspeção');
     const antes = { laudo: i.laudo };
     const laudo = { status, nota: obs, por: u.nome, porId: u.id, em: new Date().toISOString() };
     store.atualizar('itens', id, { laudo });
     if (status === 'Reprovado') {
       notificar(store, u, { ref: i.opNumero || i.codigo, tipo: 'qualidade', descricao: `Item ${i.codigo} reprovado: ${obs}`, origem: 'Qualidade', destinatarios: ['Produção', 'PCP'], prioridade: 'Alta', obraId: i.obraId, itemId: i.id });
     }
-    auditar(store, u, { acao: 'Laudo de qualidade', entidade: 'item', entidadeId: id, obraId: i.obraId, antes, depois: { laudo }, nota: obs });
+    auditar(store, u, { acao: 'Inspeção de qualidade', entidade: 'item', entidadeId: id, obraId: i.obraId, antes, depois: { laudo }, nota: obs });
   });
 }
 

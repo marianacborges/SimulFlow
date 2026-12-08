@@ -45,10 +45,10 @@ function viewLaudos(ctx) {
   const itens = store.filtrar('itens', i => !i.arquivado && (!f.status || (i.laudo?.status || 'Pendente') === f.status) &&
     combinaTexto(f.busca, [i.codigo, i.serie, i.descricao, i.opNumero, i.laudo?.status, store.obter('obras', i.obraId)?.nome, store.obter('pedidos', i.pedidoId)?.numero]))
     .sort((a, b) => a.codigo.localeCompare(b.codigo, 'pt-BR', { numeric: true }));
-  return html`${cabecalho('Laudos de itens', '')}
+  return html`${cabecalho('Inspeções de itens', '')}
     <div class="filters">${busca('laudo.busca', f.busca, 'Buscar item, série, OP, obra ou pedido...')}
-      ${filtro('laudo.status', [{ v: '', t: 'Todos os laudos' }, { v: 'Pendente', t: 'Aguardando laudo' }, 'Aprovado', 'Reprovado'], f.status, 'Laudo do item')}<span class="filter-count">${itens.length} itens</span></div>
-    <div class="table-wrap"><div class="table-scroll"><table><thead><tr><th>Item / série</th><th>Obra / pedido</th><th>OP</th><th>Avanço</th><th>Laudo</th><th>Ações</th></tr></thead><tbody>
+      ${filtro('laudo.status', [{ v: '', t: 'Todas as inspeções' }, { v: 'Pendente', t: 'Aguardando inspeção' }, 'Aprovado', 'Reprovado'], f.status, 'Inspeção do item')}<span class="filter-count">${itens.length} itens</span></div>
+    <div class="table-wrap"><div class="table-scroll"><table><thead><tr><th>Item / série</th><th>Obra / pedido</th><th>OP</th><th>Avanço</th><th>Inspeção</th><th>Ações</th></tr></thead><tbody>
       ${itens.map(i => html`<tr><td><strong>${i.codigo}</strong><span class="subline">${[i.descricao, i.serie].filter(Boolean).join(' · ')}</span></td>
         <td>${store.obter('obras', i.obraId)?.nome}<span class="subline">${store.obter('pedidos', i.pedidoId)?.numero || ''}</span></td><td>${i.opNumero || '—'}</td>
         <td>${numero(percentual(i, extras))}%</td><td>${badgeLaudo(i)}${i.laudo?.nota ? html`<span class="subline">${i.laudo.nota}</span>` : ''}${i.laudo ? html`<span class="subline">${i.laudo.por} · ${data(i.laudo.em)}</span>` : ''}</td>
@@ -77,7 +77,7 @@ function viewEnsaios(ctx) {
       ${stat({ rotulo: 'Aguardando verificações', valor: abertos.filter(e => e.status.startsWith('aguardando')).length, icone: 'clock', rodape: 'NII e NIII' })}
       ${stat({ rotulo: 'Gargalos', valor: abertos.filter(e => gargalo(e, tipo(e))).length, icone: 'alert', cor: 'amber', rodape: 'Limites definidos pelo host' })}
       ${stat({ rotulo: 'Reprovados', valor: reprovadosSemRetrabalho, icone: 'wrench', cor: 'red', rodape: 'Retrabalho pendente' })}</div>
-    <div class="filters">${busca('ens.busca', f.busca, 'Buscar laudo, item ou obra…')}
+    <div class="filters">${busca('ens.busca', f.busca, 'Buscar inspeção, item ou obra…')}
       ${filtro('ens.obra', [{ v: '', t: 'Todas as obras' }, ...store.filtrar('obras', o => !o.parentId && !o.arquivado).map(o => ({ v: o.id, t: o.nome }))], f.obra, 'Filtrar obra')}
       ${filtro('ens.tipo', [{ v: '', t: 'Todos os tipos' }, ...store.todos('tiposEnsaio').map(t => ({ v: t.id, t: t.nome }))], f.tipo, 'Filtrar tipo')}
       ${filtro('ens.pessoa', [{ v: '', t: 'Inspetores e verificadores' }, ...pessoas.map(p => ({ v: p.id, t: p.nome }))], f.pessoa, 'Filtrar profissional')}
@@ -118,11 +118,11 @@ function formEnsaio(ctx) {
   const pessoas = funcao => store.filtrar('usuarios', p => p.ativo && (p.host || (p.funcoes || []).includes(funcao))).map(p => ({ v: p.id, t: p.nome }));
   const sel = (nome, rot, funcao) => { const ops = pessoas(funcao); return campo(rot, seletor(nome, [{ v: '', t: 'Selecione' }, ...ops], ops[0]?.v || '', 'required'), { obrig: true }); };
   modal({
-    titulo: 'Solicitar ensaio', descricao: 'Vincular laudo ao item e atribuir os profissionais. O item fica bloqueado até a aprovação.', largo: true,
+    titulo: 'Solicitar ensaio', descricao: 'Vincular a inspeção ao item e atribuir os profissionais. O item fica bloqueado até a aprovação.', largo: true,
     corpo: html`<div class="form-grid">${campo('Obra', seletor('obraId', obras.map(o => ({ v: o.id, t: o.nome })), obras[0]?.id || '', 'data-obra required'), { obrig: true })}
       <div data-itens>${campo('Item', seletor('itemId', itensDe(obras[0]?.id), '', 'required'), { obrig: true })}</div>
       ${campo('Tipo de ensaio', seletor('tipoId', store.todos('tiposEnsaio').map(t => ({ v: t.id, t: t.nome })), '', 'required'), { obrig: true })}
-      ${campo('Código do laudo', html`<input name="codigo" required>`, { obrig: true })}
+      ${campo('Código da inspeção', html`<input name="codigo" required>`, { obrig: true })}
       ${sel('inspetorId', 'Inspetor', 'inspetor')}${sel('niiId', 'Verificador NII', 'nii')}${sel('niiiId', 'Verificador NIII', 'niii')}</div>`,
     rotuloOk: 'Solicitar',
     aoMontar: form => { const s = form.querySelector('[data-obra]'); s.addEventListener('change', () => { form.querySelector('[data-itens]').innerHTML = String(campo('Item', seletor('itemId', itensDe(s.value), '', 'required'), { obrig: true })); }); },
@@ -166,6 +166,6 @@ export default {
   render(el, ctx) {
     const [secao = 'inspecoes'] = ctx.params;
     const corpo = secao === 'ensaios' ? viewEnsaios(ctx) : secao === 'laudos' ? viewLaudos(ctx) : viewInspecoes(ctx);
-    el.innerHTML = String(html`<main class="page">${subabas([['inspecoes', 'Inspeções de OPs', 'shield'], ['laudos', 'Laudos de itens', 'clipboard'], ['ensaios', 'Ensaios', 'flask']], secao, 'qualidade')}${corpo}</main>`);
+    el.innerHTML = String(html`<main class="page">${subabas([['inspecoes', 'Inspeções de OPs', 'shield'], ['laudos', 'Inspeções de itens', 'clipboard'], ['ensaios', 'Ensaios', 'flask']], secao, 'qualidade')}${corpo}</main>`);
   },
 };

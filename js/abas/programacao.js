@@ -10,7 +10,7 @@ import { formExtra, formAtualizarExtra } from '../componentes/extra-form.js';
 import { percentual, esperado, statusItem, motivosBloqueio, atingimento, diasAtraso, gargalo, itemAtrasado, resumoRetrabalho, STATUS_ITEM, TIPOS_EXTRA, observacaoObrigatoria } from '../data/regras.js';
 import { relatorioPDF, baixarExcel } from '../core/exportar.js';
 
-const estado = { geral: { busca: '', arquivadas: false }, obra: { ciclo: '', arquivados: false, busca: '', status: '', turno: 'manhã' } };
+const estado = { geral: { busca: '', arquivadas: false, obra: '' }, obra: { ciclo: '', arquivados: false, busca: '', status: '', turno: 'manhã' } };
 let obraAnterior = '';
 let desligar = null;
 
@@ -36,16 +36,21 @@ function viewGeral(ctx) {
   const { store, regra } = ctx;
   const f = estado.geral;
   const extras = store.todos('extras'), ensaios = store.todos('ensaios');
-  const obras = store.filtrar('obras', o => !o.parentId && o.arquivado === !!f.arquivadas && o.status !== 'Concluído' && !o.oculto && combinaTexto(f.busca, [o.nome, o.contrato, o.cliente]));
-  const visiveis = store.filtrar('itens', i => !i.arquivado && i.cicloId && !store.obter('obras', i.obraId)?.arquivado);
+  // Filtro por obra (na faixa do topo): vale para os cartões e para a tabela.
+  const opcoesObra = store.filtrar('obras', o => !o.parentId && !o.arquivado && !o.oculto && o.status !== 'Concluído').sort((a, b) => a.nome.localeCompare(b.nome, 'pt-BR'));
+  if (f.obra && !store.obter('obras', f.obra)) f.obra = '';
+  const daObra = id => !f.obra || id === f.obra;
+  const obras = store.filtrar('obras', o => !o.parentId && daObra(o.id) && o.arquivado === !!f.arquivadas && o.status !== 'Concluído' && !o.oculto && combinaTexto(f.busca, [o.nome, o.contrato, o.cliente]));
+  const visiveis = store.filtrar('itens', i => !i.arquivado && i.cicloId && daObra(i.obraId) && !store.obter('obras', i.obraId)?.arquivado);
   const bloqueados = visiveis.filter(i => motivosBloqueio(i, ensaios, extras).length);
   const resumos = Object.fromEntries(obras.map(o => [o.id, resumo(store, o.id)]));
-  return html`${cabecalho('Programação', '', regra('editarObras') ? html`<a class="btn primario" href="#/projetos">Cadastrar obra</a>` : '')}
-    <div class="status-strip"><span><i class="live-dot"></i> Atualizado às ${hora(new Date().toISOString())}</span>${botao('Histórico', { acao: 'prog-historico', v: 'ghost', tam: 'sm', icone: 'history' })}</div>
+  return html`${cabecalho('Programação', '')}
+    <div class="status-strip"><span><i class="live-dot"></i> Atualizado às ${hora(new Date().toISOString())}</span>
+      ${filtro('geral.obra', [{ v: '', t: 'Todas as obras' }, ...opcoesObra.map(o => ({ v: o.id, t: o.nome }))], f.obra, 'Filtrar por obra')}</div>
     <div class="stats">${stat({ rotulo: 'Obras ativas', valor: obras.length, icone: 'target', rodape: 'Programação por contrato' })}
       ${stat({ rotulo: 'Itens em atraso', valor: visiveis.filter(i => itemAtrasado(i, store.obter('ciclos', i.cicloId), extras)).length, icone: 'alert', cor: 'amber', rodape: 'Prazo ou avanço abaixo do esperado' })}
       ${stat({ rotulo: 'Itens bloqueados', valor: bloqueados.length, icone: 'lock', cor: 'red', rodape: 'Dependências de ensaios' })}
-      ${stat({ rotulo: 'Ensaios em gargalo', valor: ensaios.filter(e => gargalo(e, store.obter('tiposEnsaio', e.tipoId))).length, icone: 'flask', cor: 'cyan', rodape: 'Somente limites configurados' })}</div>
+      ${stat({ rotulo: 'Ensaios em gargalo', valor: ensaios.filter(e => daObra(e.obraId) && gargalo(e, store.obter('tiposEnsaio', e.tipoId))).length, icone: 'flask', cor: 'cyan', rodape: 'Somente limites configurados' })}</div>
     <div class="filters">${busca('geral.busca', f.busca, 'Buscar obra, contrato ou cliente…')}${alternar('geral.arquivadas', f.arquivadas, 'Arquivadas')}</div>
     <div class="table-wrap"><div class="table-scroll"><table><thead><tr><th>Obra / cliente</th><th>Atingimento / meta</th><th>Em atraso</th><th>Bloqueados</th><th>Gargalos</th><th></th></tr></thead><tbody>
       ${obras.sort((a, b) => resumos[b.id].risco - resumos[a.id].risco).map(o => {
@@ -56,7 +61,7 @@ function viewGeral(ctx) {
           <td><div class="row-actions"><a class="btn ghost icon" href="#/programacao/obra/${o.id}" title="Abrir obra" aria-label="Abrir ${o.nome}">›</a>
             ${regra('arquivarProgramacao') ? botao('', { acao: 'prog-arquivar-obra', dados: { id: o.id }, v: 'ghost', tam: 'icon', icone: o.arquivado ? 'restore' : 'archive', titulo: o.arquivado ? 'Restaurar obra' : 'Arquivar obra' }) : ''}</div></td></tr>`;
       })}</tbody></table></div>${obras.length ? '' : vazio('Nenhuma obra encontrada.')}</div>
-    <section class="section"><div class="section-title"><h2>Laudos e bloqueios</h2>${ctx.pode('qualidade') ? html`<a class="btn outline" href="#/qualidade/ensaios">Ensaios</a>` : ''}</div>
+    <section class="section"><div class="section-title"><h2>Inspeções e bloqueios</h2>${ctx.pode('qualidade') ? html`<a class="btn outline" href="#/qualidade/ensaios">Ensaios</a>` : ''}</div>
       <div class="panel">${bloqueados.slice(0, 8).map(i => html`<div class="alert-item"><span class="alert-symbol red">!</span><div class="alert-copy"><strong>${i.codigo} · ${store.obter('obras', i.obraId)?.nome}</strong>${motivosBloqueio(i, ensaios, extras).map(m => html`<p>${m}</p>`)}</div></div>`)}
       ${bloqueados.length ? '' : vazio('Nenhum item bloqueado.')}</div></section>
     ${alertas(ctx, null)}`;
@@ -205,7 +210,7 @@ function dadosRelatorio(ctx, obraId) {
   const extrasObra = extras.filter(e => itens.some(i => i.id === e.itemId));
   const rt = resumoRetrabalho(extrasObra);
   const linhasExtras = extrasObra.map(e => ({ Item: store.obter('itens', e.itemId)?.codigo || '', Tipo: e.tipo, Motivo: e.motivo, Previsto: e.previsto, Realizado: e.realizado, Status: e.status, Prazo: e.prazo, 'Análise de causa': e.analise }));
-  const linhasEnsaios = ensaios.filter(e => e.obraId === obraId).map(e => ({ Laudo: e.codigo, Tipo: store.obter('tiposEnsaio', e.tipoId)?.nome || '', Item: store.obter('itens', e.itemId)?.codigo || '', Status: e.status, Observação: e.pendencia, Desde: e.statusDesde }));
+  const linhasEnsaios = ensaios.filter(e => e.obraId === obraId).map(e => ({ 'Inspeção': e.codigo, Tipo: store.obter('tiposEnsaio', e.tipoId)?.nome || '', Item: store.obter('itens', e.itemId)?.codigo || '', Status: e.status, Observação: e.pendencia, Desde: e.statusDesde }));
   return { itens, linhas, linhasExtras, linhasEnsaios, rt, extras };
 }
 
@@ -222,7 +227,7 @@ function exportar(ctx, obraId, formato) {
       cabecalho: [`Gerado em ${new Date().toLocaleString('pt-BR')} por ${ctx.usuario.nome}`, `Atingimento: ${numero(atingimento(r.itens, r.extras))}%`],
       secoes: [
         { titulo: 'Programação', linhas: r.linhas.map(l => `${l.Item} - ${l.Etapa} | ${l.Realizado}/${l.Previsto} ${l.Unidade} | ${l['Avanço (%)']}% | ${data(l.Prazo)} | ${l.Status}${l.Bloqueio ? '\n' + l.Bloqueio : ''}`) },
-        { titulo: 'Ensaios', linhas: r.linhasEnsaios.map(e => `${e.Laudo} | ${e.Tipo} | ${e.Item} | ${e.Status}${e.Observação ? ' | ' + e.Observação : ''}`) },
+        { titulo: 'Ensaios', linhas: r.linhasEnsaios.map(e => `${e['Inspeção']} | ${e.Tipo} | ${e.Item} | ${e.Status}${e.Observação ? ' | ' + e.Observação : ''}`) },
         { titulo: 'Retrabalho e não conformidades', linhas: [`Etapas adicionais: ${r.rt.total} | Em aberto: ${r.rt.abertas} | Tempo médio de conclusão: ${numero(r.rt.mediaHoras)} h`, ...r.linhasExtras.map(e => `${e.Item} | ${e.Tipo} | ${e.Realizado}/${e.Previsto} | ${e.Status} | ${e.Motivo}`), ...r.rt.motivos.map(([m, n]) => `${n} - ${m}`)] },
       ],
     });

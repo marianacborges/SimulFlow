@@ -147,7 +147,7 @@ export function dadosDemonstracao(dia = hoje()) {
   });
   const fas = [
     fa(1, 'Liberar aço carbono para a OP-2026-003', 'Reposição do MAT-001 para retomar a montagem', 'o-torpedo', 'op-3', ['i-t25'], 'PCP', 'Almoxarifado', 'Almoxarifado central', 2, 'Em andamento'),
-    fa(2, 'Inspeção das soldas T-24 e T-25', 'Liberar laudos antes da montagem', 'o-torpedo', 'op-1', ['i-t24', 'i-t25'], 'Produção', 'Qualidade', 'Inspeção de soldas', -1, 'Aberta'),
+    fa(2, 'Inspeção das soldas T-24 e T-25', 'Liberar as inspeções antes da montagem', 'o-torpedo', 'op-1', ['i-t24', 'i-t25'], 'Produção', 'Qualidade', 'Inspeção de soldas', -1, 'Aberta'),
     fa(3, 'Preparar pintura do aditivo (T-35)', 'Planejar a frente de pintura do pedido PED-024-02', 'o-torpedo', null, ['i-t35'], 'Projetos/Obras', 'Produção', 'Equipe de pintura', 30, 'Aberta'),
     fa(4, 'Repor rolamentos 6205 e 6206', 'Estoque abaixo do mínimo para a OP-2026-024', 'o-torpedo', 'op-24', [], 'PCP', 'Almoxarifado', 'Almoxarifado central', 1, 'Em andamento'),
     fa(5, 'Manutenção da fresadora CNC', 'Máquina parada; OP-2026-017 aguardando liberação', 'o-torpedo', 'op-17', [], 'Produção', 'PCP', 'Manutenção industrial', -2, 'Em andamento'),
@@ -156,7 +156,7 @@ export function dadosDemonstracao(dia = hoje()) {
     fa(8, 'Ensaio de ultrassom VP-1 e VP-2', 'Ensaios obrigatórios antes da pintura', 'o-vasos', 'op-2', ['i-vp1', 'i-vp2'], 'Produção', 'Qualidade', 'Laboratório de ensaios', 5, 'Aberta'),
     { ...fa(9, 'Separar chapas para reforço', 'Separar 12 chapas de 6 mm para a OP-2026-014', 'o-torpedo', 'op-14', [], 'PCP', 'Almoxarifado', 'Almoxarifado central', -3, 'Concluída'), concluidaEm: horasAtras(80) },
     fa(10, 'Confirmar prazo do aditivo com o cliente', 'Validar a data de entrega do PED-024-02', 'o-torpedo', null, ['i-t35'], 'Projetos/Obras', 'PCP', 'Gestão de contratos', 7, 'Em andamento'),
-    fa(11, 'Retrabalho da solda do T-28', 'Laudo DEMO-LD-1235 reprovado; refazer a solda', 'o-torpedo', 'op-7', ['i-t28'], 'Qualidade', 'Produção', 'Equipe de soldagem', 4, 'Aberta'),
+    fa(11, 'Retrabalho da solda do T-28', 'Inspeção DEMO-LD-1235 reprovada; refazer a solda', 'o-torpedo', 'op-7', ['i-t28'], 'Qualidade', 'Produção', 'Equipe de soldagem', 4, 'Aberta'),
     fa(12, 'Comprar tinta epóxi', 'Pedido cancelado: fornecedor substituído', 'o-torpedo', null, ['i-t35'], 'Produção', 'Almoxarifado', 'Compras', 10, 'Cancelada'),
   ];
 
@@ -167,8 +167,8 @@ export function dadosDemonstracao(dia = hoje()) {
     itemId, ensaioId, opId: null, faId: null, destinatarioId: null, ...base, criadoEm: horasAtras(h),
   });
   eventos.push(
-    alertaItem(1, 'en-1', 'i-t24', 'T-24', 'Item T-24 bloqueado: laudo DEMO-LD-1231 solicitado', 'Normal', 30),
-    alertaItem(2, 'en-5', 'i-t28', 'T-28', `Retrabalho necessário: item T-28, laudo DEMO-LD-1235. ${reprova}`, 'Alta', 15),
+    alertaItem(1, 'en-1', 'i-t24', 'T-24', 'Item T-24 bloqueado: inspeção DEMO-LD-1231 solicitada', 'Normal', 30),
+    alertaItem(2, 'en-5', 'i-t28', 'T-28', `Retrabalho necessário: item T-28, inspeção DEMO-LD-1235. ${reprova}`, 'Alta', 15),
   );
   const auditoriaEnsaios = ensaios.map(e => ({ id: 'au-' + e.id, em: horasAtras(15), atorId: null, ator: 'Dados de exemplo', acao: 'Demonstração', entidade: 'ensaio', entidadeId: e.id, obraId: e.obraId, antes: null, depois: { status: e.status }, nota: 'Registro fictício', turno: '', criadoEm: horasAtras(15) }));
 

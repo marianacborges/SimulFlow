@@ -7,7 +7,7 @@ import { numero } from '../core/util.js';
 
 export function badgeLaudo(item) {
   const s = item.laudo?.status;
-  return badge(s || 'Aguardando laudo', s === 'Aprovado' ? 'green' : s === 'Reprovado' ? 'red' : 'amber');
+  return badge(s || 'Aguardando inspeção', s === 'Aprovado' ? 'green' : s === 'Reprovado' ? 'red' : 'amber');
 }
 
 function obrasDaRaiz(store, raizId) {
@@ -95,11 +95,11 @@ export function modalAvanco(ctx, item) {
 
 export function modalLaudo(ctx, item) {
   modal({
-    titulo: `Laudo · ${item.codigo}`, descricao: `${item.descricao || ''} ${item.opNumero ? '· ' + item.opNumero : '· Sem OP vinculada'}`,
-    corpo: html`${campo('Resultado do laudo', seletor('status', [{ v: '', t: 'Selecione o resultado', desab: true }, 'Aprovado', 'Reprovado'], item.laudo?.status || '', 'required'), { obrig: true })}
-      ${campo('Observação do laudo', html`<textarea name="nota" required>${item.laudo?.nota || ''}</textarea>`, { obrig: true })}`,
-    rotuloOk: 'Salvar laudo',
-    onOk: d => { ctx.acoes.itens.registrarLaudo({ id: item.id, ...d }); toast('Laudo registrado'); },
+    titulo: `Inspeção · ${item.codigo}`, descricao: `${item.descricao || ''} ${item.opNumero ? '· ' + item.opNumero : '· Sem OP vinculada'}`,
+    corpo: html`${campo('Resultado da inspeção', seletor('status', [{ v: '', t: 'Selecione o resultado', desab: true }, 'Aprovado', 'Reprovado'], item.laudo?.status || '', 'required'), { obrig: true })}
+      ${campo('Observação da inspeção', html`<textarea name="nota" required>${item.laudo?.nota || ''}</textarea>`, { obrig: true })}`,
+    rotuloOk: 'Salvar inspeção',
+    onOk: d => { ctx.acoes.itens.registrarLaudo({ id: item.id, ...d }); toast('Inspeção registrada'); },
   });
 }
 
@@ -144,7 +144,7 @@ export function botoesItem(ctx, item, opcoes = ['avanco', 'laudo', 'historico'])
     editar: () => botao('', { acao: 'item-editar', dados: { id: item.id }, v: 'ghost', tam: 'icon', icone: 'edit', titulo: `Editar ${item.codigo}`, desab: !ativo || !regra('editarItens') }),
     avanco: () => botao('Avanço', { acao: 'item-avanco', dados: { id: item.id }, v: 'outline', tam: 'sm', icone: 'play', desab: !ativo || !regra('atualizarItem', etapa), titulo: 'Atualizar avanço' }),
     mover: () => botao('', { acao: 'item-mover', dados: { id: item.id }, v: 'ghost', tam: 'icon', icone: 'move', titulo: 'Mover de etapa', desab: !ativo || !regra('moverItem') }),
-    laudo: () => pode('qualidade') ? botao('Laudo', { acao: 'item-laudo', dados: { id: item.id }, v: 'outline', tam: 'sm', icone: 'shield', desab: !ativo || !regra('laudo') }) : '',
+    laudo: () => pode('qualidade') ? botao('Inspeção', { acao: 'item-laudo', dados: { id: item.id }, v: 'outline', tam: 'sm', icone: 'shield', desab: !ativo || !regra('laudo') }) : '',
     consumo: () => (pode('almoxarifado') || pode('producao')) ? botao('Consumir', { acao: 'item-consumo', dados: { id: item.id }, v: 'outline', tam: 'sm', icone: 'package', desab: !ativo || !regra('consumir'), titulo: 'Consumir material' }) : '',
     historico: () => botao('', { acao: 'item-historico', dados: { id: item.id }, v: 'ghost', tam: 'icon', icone: 'history', titulo: `Histórico ${item.codigo}` }),
     arquivar: () => botao('', { acao: 'item-arquivar', dados: { id: item.id }, v: 'ghost', tam: 'icon', icone: item.arquivado ? 'restore' : 'archive', titulo: item.arquivado ? `Desarquivar ${item.codigo}` : `Arquivar ${item.codigo}`, desab: !(regra('editarItens') || regra('arquivarProgramacao')) }),

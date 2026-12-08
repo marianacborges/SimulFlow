@@ -62,7 +62,7 @@ export function linhasHistorico(store, registros) {
   return html`<div class="history-list">${registros.map(a => html`<div class="alert-item"><span class="alert-symbol blue">${raw('<svg width="10" height="10"><circle cx="5" cy="5" r="4" fill="currentColor"/></svg>')}</span><div class="alert-copy">
     <strong>${a.acao}</strong><p>${dataHora(a.em)} · ${a.ator}${a.turno ? ' · Turno ' + a.turno : ''}</p>
     ${diferencas(store, a.antes, a.depois).map(t => html`<p>${t}</p>`)}
-    ${a.acao === 'Laudo de qualidade' && a.depois?.laudo ? html`<p>${a.depois.laudo.status} · ${a.depois.laudo.por}</p>` : ''}
+    ${['Inspeção de qualidade', 'Laudo de qualidade'].includes(a.acao) && a.depois?.laudo ? html`<p>${a.depois.laudo.status} · ${a.depois.laudo.por}</p>` : ''}
     ${a.acao === 'Consumo de material' && a.depois ? html`<p>${a.depois.codigo} · ${a.depois.nome}: ${a.depois.quantidade} ${a.depois.unidade}</p>` : ''}
     ${a.nota ? html`<p>${a.nota}</p>` : ''}</div></div>`)}</div>`;
 }

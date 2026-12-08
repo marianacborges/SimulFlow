@@ -35,8 +35,8 @@ export function solicitarEnsaio(store, u, dados) {
     exigir(item && !item.arquivado, 'Item arquivado ou inexistente');
     exigir(!store.obter('obras', item.obraId)?.arquivado, 'Obra inexistente ou arquivada');
     exigir(store.obter('tiposEnsaio', dados.tipoId), 'Selecione o tipo de ensaio');
-    const codigo = exigirTexto(dados.codigo, 'o código do laudo');
-    exigir(!store.achar('ensaios', e => e.codigo.toLowerCase() === codigo.toLowerCase()), 'Código de laudo já cadastrado');
+    const codigo = exigirTexto(dados.codigo, 'o código da inspeção');
+    exigir(!store.achar('ensaios', e => e.codigo.toLowerCase() === codigo.toLowerCase()), 'Código de inspeção já cadastrado');
     exigir(profissional(store, dados.inspetorId, 'inspetor') && profissional(store, dados.niiId, 'nii') && profissional(store, dados.niiiId, 'niii'),
       'Selecione profissionais ativos com a função de cada nível');
     const agora = new Date().toISOString();
@@ -46,7 +46,7 @@ export function solicitarEnsaio(store, u, dados) {
       nii: { verificadorId: dados.niiId, status: 'pendente', nota: '', em: null, por: '' },
       niii: { verificadorId: dados.niiiId, status: 'pendente', nota: '', em: null, por: '' },
     });
-    notificar(store, u, { ref: item.codigo, tipo: 'ensaio', descricao: `Item ${item.codigo} bloqueado: laudo ${codigo} solicitado`, origem: 'Qualidade', destinatarios: ['Produção', 'PCP'], obraId: item.obraId, itemId: item.id, ensaioId: reg.id, destinatarioId: item.responsavelId });
+    notificar(store, u, { ref: item.codigo, tipo: 'ensaio', descricao: `Item ${item.codigo} bloqueado: inspeção ${codigo} solicitada`, origem: 'Qualidade', destinatarios: ['Produção', 'PCP'], obraId: item.obraId, itemId: item.id, ensaioId: reg.id, destinatarioId: item.responsavelId });
     auditar(store, u, { acao: 'Ensaio solicitado', entidade: 'ensaio', entidadeId: reg.id, obraId: item.obraId, depois: reg });
     return reg;
   });
@@ -84,7 +84,7 @@ export function verificarEnsaio(store, u, { id, decisao, nota = '' }) {
     store.atualizar('ensaios', id, { [nivel]: registro, status, pendencia: decisao === 'reprovado' ? obs : '', statusDesde: agora });
     if (decisao === 'reprovado') {
       const item = store.obter('itens', e.itemId);
-      notificar(store, u, { ref: item?.codigo, tipo: 'ensaio', descricao: `Retrabalho necessário: item ${item?.codigo}, laudo ${e.codigo}. ${obs}`, origem: 'Qualidade', destinatarios: ['Produção', 'PCP'], prioridade: 'Alta', obraId: e.obraId, itemId: e.itemId, ensaioId: e.id, destinatarioId: item?.responsavelId });
+      notificar(store, u, { ref: item?.codigo, tipo: 'ensaio', descricao: `Retrabalho necessário: item ${item?.codigo}, inspeção ${e.codigo}. ${obs}`, origem: 'Qualidade', destinatarios: ['Produção', 'PCP'], prioridade: 'Alta', obraId: e.obraId, itemId: e.itemId, ensaioId: e.id, destinatarioId: item?.responsavelId });
     }
     auditar(store, u, { acao: 'Verificação ' + nivel.toUpperCase(), entidade: 'ensaio', entidadeId: id, obraId: e.obraId, antes, depois: { status, decisao }, nota: obs });
   });

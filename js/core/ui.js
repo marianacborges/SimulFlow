@@ -35,7 +35,7 @@ const TONS = {
   'Parada': 'red', 'Atrasada': 'red', 'Aberta': 'blue', 'Cancelada': 'neutral', 'Concluído': 'green', 'Pausado': 'amber',
   'bloqueado': 'red', 'reprovado': 'red', 'em atraso': 'amber', 'aprovado': 'green', 'concluído': 'green', 'concluída': 'green',
   'cancelado': 'neutral', 'cancelada': 'neutral', 'não iniciado': 'neutral', 'pendente': 'neutral', 'Aprovado': 'green',
-  'Reprovado': 'red', 'Aguardando laudo': 'amber', 'Alta': 'red', 'Normal': 'blue', 'Resolvida': 'green', 'Disponível': 'green',
+  'Reprovado': 'red', 'Aguardando inspeção': 'amber', 'Alta': 'red', 'Normal': 'blue', 'Resolvida': 'green', 'Disponível': 'green',
   'Estoque baixo': 'amber', 'Arquivado': 'neutral', 'Oculto': 'neutral', 'Ativo': 'green', 'Desativado': 'neutral',
 };
 export function tom(status) { return TONS[status] || 'blue'; }

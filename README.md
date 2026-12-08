@@ -64,7 +64,7 @@ Torpedo e Vasos de Pressão, OPs, FAs, itens T-24…T-29 e T-35, e ensaios. Para
 | Produção | Etapas/frentes (Soldagem, Montagem, Pintura…) com responsável; itens atribuídos por arrastar e soltar; OPs em produção |
 | Projetos/Obras | Obras, sub-projetos, ocultar/arquivar, pedidos (contrato aditivado, cada um com sua data de entrega) e itens numerados |
 | Almoxarifado | Materiais, entradas e saídas, solicitações da produção e consumo por item |
-| Qualidade | Inspeções de OPs, laudos de itens e ensaios (execução → NII → NIII) |
+| Qualidade | Inspeções de OPs e de itens e ensaios (execução → NII → NIII) |
 | Notificações | Avisos entre setores e providências (acesso pelo sino no topo) |
 | Histórico | Movimentações e auditoria completa (quem, quando, antes e depois) |
 | Relatórios | Desempenho por setor, motivos de parada, qualidade, materiais e FAs |
@@ -217,7 +217,7 @@ campo aparece nos formulários e nos detalhes da entidade e é gravado em `regis
 - **Pedido**: pertence a uma obra; cada pedido tem sua **data de entrega** e seu status, o que
   atende o contrato aditivado.
 - **Item**: numerado individualmente (T-24, T-35…). Tem pedido, prazo, ciclo, **etapa**,
-  responsável, previsto/realizado, **% e status próprios**, laudo, consumo de material e ensaios.
+  responsável, previsto/realizado, **% e status próprios**, inspeção, consumo de material e ensaios.
 - **Etapa** (frente de trabalho): nome, área e **responsável**, com histórico de atribuições.
 - **OP**: vinculada a uma obra; estados: Em andamento, Parada, Aguardando material, Aguardando
   qualidade e Concluída. “Atrasada” é calculado pelo prazo.

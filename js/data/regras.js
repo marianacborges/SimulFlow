@@ -19,7 +19,7 @@ export function percentual(item, extras = []) {
   const previsto = Number(item.previsto || 0) + ativos.reduce((s, e) => s + Number(e.previsto || 0), 0);
   const realizado = Number(item.realizado || 0) + ativos.reduce((s, e) => s + Number(e.realizado || 0), 0);
   const p = previsto > 0 ? limitar(realizado / previsto * 100, 0, 100) : 0;
-  // Laudo reprovado limita o avanço a 99% até um novo laudo aprovado (regra dos componentes do protótipo).
+  // Inspeção reprovada limita o avanço a 99% até uma nova inspeção aprovada (regra dos componentes do protótipo).
   return item.laudo?.status === 'Reprovado' ? Math.min(p, 99) : p;
 }
 
@@ -44,7 +44,7 @@ export function motivosBloqueio(item, ensaios = [], extras = [], agora = Date.no
   const doItem = ensaios.filter(e => e.itemId === item.id);
   return [
     ...doItem.filter(e => !['aprovado', 'cancelado'].includes(e.status))
-      .map(e => `Laudo ${e.codigo}: ${e.status} há ${horasNoStatus(e, agora).toFixed(1).replace('.', ',')} h${e.pendencia ? ' · ' + e.pendencia : ''}`),
+      .map(e => `Inspeção ${e.codigo}: ${e.status} há ${horasNoStatus(e, agora).toFixed(1).replace('.', ',')} h${e.pendencia ? ' · ' + e.pendencia : ''}`),
     ...extras.filter(x => x.itemId === item.id && x.tipo === 'retrabalho' && ['aberta', 'em andamento'].includes(x.status) &&
       doItem.some(e => e.id === x.origemId && e.status === 'reprovado'))
       .map(x => 'Retrabalho em aberto: ' + x.motivo),
@@ -119,7 +119,7 @@ export function observacaoObrigatoria(politica, novo, anterior, atrasado, semObs
   return !semObservacao && (politica === 'sempre' || (politica === 'condicional' && (novo < anterior || atrasado)));
 }
 
-/** 100% só com laudo Aprovado; laudo Reprovado limita a 99%. */
+/** 100% só com inspeção Aprovada; inspeção Reprovada limita a 99%. */
 export function podeConcluir(item) {
   return item.laudo?.status === 'Aprovado';
 }

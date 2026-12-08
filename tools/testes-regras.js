@@ -57,7 +57,7 @@ export async function executar(raiz) {
     assert.equal(R.percentual(item, [{ itemId: 'i', previsto: 10, realizado: 5, status: 'em andamento' }, { itemId: 'i', previsto: 50, realizado: 0, status: 'cancelada' }]), 50);
   });
   t('laudo reprovado limita o avanço a 99%', () => assert.equal(R.percentual({ id: 'i', previsto: 10, realizado: 10, laudo: { status: 'Reprovado' } }), 99));
-  t('100% exige laudo aprovado', () => { assert.equal(R.podeConcluir({}), false); assert.equal(R.podeConcluir({ laudo: { status: 'Aprovado' } }), true); });
+  t('100% exige inspeção aprovada', () => { assert.equal(R.podeConcluir({}), false); assert.equal(R.podeConcluir({ laudo: { status: 'Aprovado' } }), true); });
   t('esperado é interpolação linear do início do ciclo ao prazo', () => assert.equal(R.esperado({ prazo: '2026-01-11' }, { inicio: '2026-01-01' }, '2026-01-06'), 50));
   t('status do item: bloqueado tem prioridade', () => {
     const item = { id: 'i', previsto: 10, realizado: 10, laudo: { status: 'Aprovado' }, prazo: D(5) };
@@ -141,9 +141,9 @@ export async function executar(raiz) {
     assert.throws(() => acoes.itens.consumirMaterial({ id: 'i-t24', materialId: 'm-0', quantidade: antes + 1 }));
     assert.equal(store.obter('materiais', 'm-0').estoque, antes);
   });
-  t('conclusão do item bloqueada sem laudo e liberada com laudo aprovado', () => {
+  t('conclusão do item bloqueada sem inspeção e liberada com inspeção aprovada', () => {
     const { store, acoes } = novoStore();
-    assert.throws(() => acoes.itens.atualizarAvanco({ id: 'i-t29', realizado: 10, turno: 'manhã' }), /laudo aprovado/);
+    assert.throws(() => acoes.itens.atualizarAvanco({ id: 'i-t29', realizado: 10, turno: 'manhã' }), /inspeção aprovada/);
     acoes.itens.registrarLaudo({ id: 'i-t29', status: 'Aprovado', nota: 'ok' });
     acoes.itens.atualizarAvanco({ id: 'i-t29', realizado: 10, turno: 'manhã' });
     assert.equal(store.obter('itens', 'i-t29').realizado, 10);
