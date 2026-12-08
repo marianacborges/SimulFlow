@@ -62,8 +62,13 @@ function painelPlanilha() {
   // Só a conexão do próprio aparelho (token admin); a embutida no site é de leitura, para entrar em outros aparelhos.
   const con = conexaoContasLocal();
   if (!podeContas(con)) {
-    return html`<details class="painel-filtros" data-caixa-planilha style="margin-bottom:16px"><summary>${ic('link')}<span class="painel-filtros-resumo"><strong>Planilha de usuários</strong> não conectada: as contas ficam só neste aparelho</span><span class="painel-filtros-acao">Conectar</span></summary>
-      <form class="painel-filtros-corpo" data-form-planilha><div class="form-grid">
+    // Sem token admin neste aparelho: com a conexão embutida no site, ele recebe as contas mas não envia.
+    const leitura = podeContas(conexaoContas());
+    const resumo = leitura
+      ? html`<strong>Planilha de usuários</strong> ${badge('Somente leitura', 'blue')}`
+      : html`<strong>Planilha de usuários</strong> não conectada: as contas ficam só neste aparelho`;
+    return html`<details class="painel-filtros" data-caixa-planilha style="margin-bottom:16px"><summary>${ic('link')}<span class="painel-filtros-resumo">${resumo}</span><span class="painel-filtros-acao">Conectar</span></summary>
+      <form class="painel-filtros-corpo" data-form-planilha>${leitura ? html`<p class="muted small" style="margin:0 0 12px">Este aparelho recebe as contas da planilha (é assim que o mesmo login entra aqui). Para enviar à planilha as contas criadas ou alteradas neste aparelho, conecte com um token de perfil admin.</p>` : ''}<div class="form-grid">
         ${campo('URL do app da Web', html`<input name="url" required inputmode="url" placeholder="https://script.google.com/macros/s/…/exec">`, { full: true })}
         ${campo('Token de acesso (perfil admin)', html`<input name="token" required type="password" autocomplete="off" placeholder="sfc_…">`, { full: true, ajuda: 'Gerado na planilha de usuários: menu SimulFlow Contas › Gerar token de acesso.' })}</div>
         <div class="toolbar" style="margin-top:12px">${botao('Conectar e enviar as contas', { acao: 'planilha-conectar', icone: 'link' })}</div></form></details>`;

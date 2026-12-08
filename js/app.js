@@ -96,14 +96,16 @@ const TEXTOS_NUVEM = {
 
 /** Indicador no rodapé da barra lateral: situação da sincronização (clique = sincronizar agora). */
 function mostrarNuvem() {
-  const el = document.getElementById('nuvem');
-  if (!el) return;
-  if (!sincronia) { el.innerHTML = '<i class="live-dot gray"></i>Dados só neste aparelho'; el.title = 'A sincronização com a nuvem não está configurada'; return; }
-  const e = estadoNuvem || { situacao: 'sincronizando' };
-  const [texto, cor] = TEXTOS_NUVEM[e.situacao] || TEXTOS_NUVEM.sincronizando;
-  el.innerHTML = String(html`<i class="live-dot ${cor}"></i>${texto}`);
-  const hora = e.ultimaEm ? new Date(e.ultimaEm).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' }) : '';
-  el.title = [e.mensagem, hora && `Última sincronização às ${hora}`, e.tempoReal ? 'Aviso em tempo real ligado' : '', 'Clique para sincronizar agora'].filter(Boolean).join(' · ');
+  // O mesmo indicador aparece no rodapé da barra lateral e na barra de cima (visível no celular sem abrir o menu).
+  for (const el of document.querySelectorAll('[data-nuvem]')) {
+    if (!sincronia) { el.innerHTML = '<i class="live-dot gray"></i><span class="nuvem-texto">Dados só neste aparelho</span>'; el.title = 'A sincronização com a nuvem não está configurada'; continue; }
+    const e = estadoNuvem || { situacao: 'sincronizando' };
+    const [texto, cor] = TEXTOS_NUVEM[e.situacao] || TEXTOS_NUVEM.sincronizando;
+    el.innerHTML = String(html`<i class="live-dot ${cor}"></i><span class="nuvem-texto">${texto}</span>`);
+    const hora = e.ultimaEm ? new Date(e.ultimaEm).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' }) : '';
+    el.title = [texto, e.mensagem, hora && `Última sincronização às ${hora}`, e.tempoReal ? 'Aviso em tempo real ligado' : '', 'Toque para sincronizar agora'].filter(Boolean).join(' · ');
+    el.setAttribute('aria-label', el.title);
+  }
 }
 
 /** Remove o que sobrou do modo "dados na planilha" (retirado): os dados voltam a ficar só no navegador. */
@@ -290,13 +292,14 @@ function montarShell() {
     <aside class="sidebar" aria-label="Menu principal">
       <a href="#/" class="brand"><span class="brand-mark">${ic('workflow', 22)}</span><span class="brand-text"><strong>${config.app.nome}</strong><span class="brand-sub">${config.app.subtitulo}</span></span></a>
       <div class="nav-caption">ÁREA DE TRABALHO</div><nav class="nav-list" id="nav"></nav>
-      <div class="sidebar-bottom"><button type="button" class="connection" id="nuvem" aria-live="polite"></button><div class="sidebar-footer">${config.app.nome} · v${config.app.versao}</div></div>
+      <div class="sidebar-bottom"><button type="button" class="connection" id="nuvem" data-nuvem aria-live="polite"></button><div class="sidebar-footer">${config.app.nome} · v${config.app.versao}</div></div>
     </aside>
     <div class="workspace"><header class="topbar">
       <div class="breadcrumbs"><button class="btn ghost icon mobile-menu" data-menu aria-label="Abrir menu" title="Abrir menu">${ic('menu')}</button>
         <button class="btn ghost icon hide-small" data-recolher title="Recolher ou expandir menu" aria-label="Recolher ou expandir menu">${ic('collapse')}</button>
         <span>Área de trabalho</span>${ic('chevronRight', 12)}<strong id="titulo-aba"></strong></div>
       <div class="top-actions"><div class="top-search">${ic('search')}<input id="busca-geral" type="search" placeholder="Buscar OP, FA ou item..." aria-label="Busca geral"><div class="top-search-results" id="resultados" hidden></div></div>
+        <button type="button" class="nuvem-topo" id="nuvem-topo" data-nuvem></button>
         <a href="#/notificacoes" class="btn ghost icon notify" id="sino" title="Notificações" aria-label="Notificações">${ic('bell', 18)}<span class="notify-count" hidden></span></a>
         <div class="user-block"><span class="avatar" id="avatar"></span><div class="user-text"><strong id="nome-usuario"></strong><small id="perfil-usuario"></small></div>
           <button class="btn ghost icon" data-instalar hidden title="Instalar o SimulFlow como aplicativo" aria-label="Instalar o SimulFlow como aplicativo">${ic('download')}</button>
@@ -310,7 +313,7 @@ function montarShell() {
   raiz.querySelector('[data-sair]').addEventListener('click', () => encerrar(''));
   raiz.querySelector('[data-senha]').addEventListener('click', alterarMinhaSenha);
   raiz.querySelector('[data-tema]').addEventListener('click', alternarTema);
-  raiz.querySelector('#nuvem').addEventListener('click', () => sincronia?.sincronizar());
+  raiz.querySelectorAll('[data-nuvem]').forEach(b => b.addEventListener('click', () => sincronia?.sincronizar()));
   mostrarNuvem();
   const botaoInstalar = raiz.querySelector('[data-instalar]');
   botaoInstalar.addEventListener('click', async () => { if (await instalarApp()) toast('SimulFlow instalado como aplicativo'); });
