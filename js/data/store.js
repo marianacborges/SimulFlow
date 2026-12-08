@@ -9,6 +9,8 @@ export const VERSAO_DADOS = 1;
 export const COLECOES = [
   'usuarios', 'obras', 'pedidos', 'etapas', 'atribuicoes', 'ciclos', 'itens', 'ops', 'fas',
   'materiais', 'eventos', 'auditoria', 'tiposEnsaio', 'ensaios', 'extras', 'efetivo',
+  // Roteiro do item: processos concluídos em cada peça (os processos e materiais ficam no próprio item).
+  'execucoes',
 ];
 
 export function configPadrao() {
@@ -90,6 +92,14 @@ export function criarStore(adaptador) {
       Object.assign(r, parcial, { atualizadoEm: agoraISO() });
       sujo = true;
       return r;
+    },
+    /** Remove um registro (só para o que não tem histórico, ex.: operação de roteiro ainda sem execuções). */
+    remover(colecao, id) {
+      exigirTransacao();
+      const i = (estado[colecao] || []).findIndex(r => r.id === id);
+      if (i < 0) throw new Error('Registro não encontrado');
+      estado[colecao].splice(i, 1);
+      sujo = true;
     },
     definirConfig(parcial) {
       exigirTransacao();

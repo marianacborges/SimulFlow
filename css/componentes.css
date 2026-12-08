@@ -255,3 +255,34 @@ details.multi[open] .check-list { margin-top: 6px; background: var(--card); }
 [data-caixa-dash] { margin-bottom: 22px; }
 .painel-filtros-corpo .toolbar { align-items: flex-end; flex-wrap: wrap; gap: 12px; }
 .painel-filtros-corpo .field { min-width: 200px; }
+
+/* Roteiro de fabricação: grade peças × operações */
+.roteiro-resumo { margin: 4px 0 14px; }
+.roteiro .table-wrap + .table-wrap { margin-top: 14px; }
+.roteiro-grade th, .roteiro-grade td { text-align: center; white-space: nowrap; }
+.roteiro-grade th:first-child, .roteiro-grade td:first-child, .roteiro-grade tbody th { text-align: left; }
+.roteiro-grade thead th { font-size: 11.5px; max-width: 150px; overflow: hidden; text-overflow: ellipsis; }
+.roteiro-grade tbody th { font-weight: 600; font-size: 12.5px; }
+.celula { display: inline-grid; place-items: center; width: 34px; height: 34px; border-radius: 8px; border: 1.5px dashed var(--border); background: var(--card); color: var(--muted); cursor: pointer; padding: 0; }
+.celula:hover { border-color: var(--primary); }
+.celula:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
+.celula.green { border: 0; background: var(--green-soft); color: var(--green); }
+.celula.amber { border: 0; background: var(--amber-soft); color: var(--amber); }
+.celula.red { border: 0; background: var(--red-soft); color: var(--red); }
+.celula.mini { width: 16px; height: 16px; border-radius: 4px; cursor: default; vertical-align: -3px; margin-right: 5px; }
+.roteiro .row-actions { flex-wrap: nowrap; }
+.legenda { display: flex; flex-wrap: wrap; gap: 6px 14px; }
+/* Formulário do item: materiais (por peça) e processos */
+.roteiro-form { display: flex; flex-direction: column; gap: 8px; border-top: 1px solid var(--border); padding-top: 14px; margin-top: 4px; }
+.roteiro-form-titulo { display: flex; flex-direction: column; gap: 2px; margin-top: 6px; }
+.roteiro-form-titulo h3 { font-size: 14px; margin: 0; }
+.roteiro-form > .btn { align-self: flex-start; }
+.roteiro-linha { display: grid; gap: 8px; align-items: start; }
+.mat-linha { grid-template-columns: minmax(180px, 2fr) 110px 90px minmax(170px, 1.5fr) 34px; }
+.proc-linha { grid-template-columns: minmax(160px, 2fr) minmax(120px, 1fr) 140px 90px 180px 34px; }
+.mat-nome { display: flex; flex-direction: column; gap: 3px; }
+.mat-situacao { font-size: 11.5px; display: inline-flex; align-items: center; gap: 4px; }
+.mat-situacao.ok { color: var(--muted); }
+.mat-situacao.alerta { color: var(--amber); font-weight: 600; }
+@media (max-width: 760px) { .mat-linha, .proc-linha { grid-template-columns: 1fr 1fr; padding-bottom: 10px; border-bottom: 1px dashed var(--border); } .mat-nome, .proc-linha > input[name="proc_nome[]"] { grid-column: 1 / -1; } }
+.lista-consumo { margin: 0 0 4px 18px; padding: 0; font-size: 13px; line-height: 1.6; }

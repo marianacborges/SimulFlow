@@ -6,6 +6,7 @@ import { data, combinaTexto, hoje } from '../core/util.js';
 import { controleEstado, formCamposExtras, mostrarCamposExtras, abrirHistorico } from '../componentes/comuns.js';
 import { formItem, botoesItem, cliquesItem, badgeLaudo } from '../componentes/item-acoes.js';
 import { cliquesOP, modalRegistroOP } from '../componentes/op-acoes.js';
+import { materiaisSemCadastro } from '../componentes/roteiro.js';
 import { percentual, statusItem, concluidosDoPedido, pedidosPorData, opAtrasada, progressoOP, atingimento } from '../data/regras.js';
 
 const estado = { lista: { busca: '', arquivados: false, ocultos: false }, obra: { busca: '', arquivados: false }, vinc: { busca: '', risco: '' } };
@@ -83,6 +84,13 @@ function viewLista(ctx) {
 
 // ---------------- Obra ----------------
 
+/** Item com processos: quantos processos e materiais, e aviso de material não cadastrado no Almoxarifado. */
+function roteiroResumo(store, i) {
+  if (!(i.processos || []).length && !(i.materiais || []).length) return '';
+  const sem = materiaisSemCadastro(i, store.todos('materiais'));
+  return html`<span class="subline">${(i.processos || []).length} processos · ${(i.materiais || []).length} materiais</span>${sem.length ? html`<span class="subline">${badge(`${sem.length} material(is) não cadastrado(s) no Almoxarifado`, 'amber')}</span>` : ''}`;
+}
+
 function tabelaItens(ctx, itens, { destacar } = {}) {
   const { store } = ctx;
   const extras = store.todos('extras');
@@ -90,7 +98,7 @@ function tabelaItens(ctx, itens, { destacar } = {}) {
   return html`<div class="table-scroll"><table><thead><tr><th>Item / série</th><th>Pedido</th><th>Etapa</th><th>Avanço</th><th>Prazo</th><th>Inspeção</th><th>Status</th><th>Ações</th></tr></thead><tbody>
     ${itens.map(i => {
       const st = statusItem(i, store.obter('ciclos', i.cicloId), store.todos('ensaios'), hoje(), extras);
-      return html`<tr class="${i.id === destacar ? 'destacado' : ''}" id="item-${i.id}"><td><strong>${i.codigo}</strong><span class="subline">${[i.descricao, i.serie].filter(Boolean).join(' · ')}</span>${i.subprojetoId ? html`<span class="subline">${store.obter('obras', i.subprojetoId)?.nome}</span>` : ''}${i.opNumero ? html`<span class="subline">${i.opNumero}</span>` : ''}</td>
+      return html`<tr class="${i.id === destacar ? 'destacado' : ''}" id="item-${i.id}"><td><strong>${i.codigo}</strong><span class="subline">${[i.descricao, i.serie].filter(Boolean).join(' · ')}</span>${i.subprojetoId ? html`<span class="subline">${store.obter('obras', i.subprojetoId)?.nome}</span>` : ''}${i.opNumero ? html`<span class="subline">${i.opNumero}</span>` : ''}${roteiroResumo(store, i)}</td>
         <td>${store.obter('pedidos', i.pedidoId)?.numero || '—'}</td><td>${store.obter('etapas', i.etapaId)?.nome || 'Sem etapa'}</td>
         <td>${progresso(percentual(i, extras), `${i.realizado}/${i.previsto} ${i.unidade}`)}</td><td class="${i.prazo < hoje() && st !== 'concluído' ? 'red' : ''}">${data(i.prazo)}</td>
         <td>${badgeLaudo(i)}</td><td>${badge(i.arquivado ? 'Arquivado' : st)}</td><td>${botoesItem(ctx, i, ['editar', 'avanco', 'historico', 'arquivar'])}</td></tr>`;

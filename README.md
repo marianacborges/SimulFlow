@@ -61,10 +61,10 @@ Torpedo e Vasos de Pressão, OPs, FAs, itens T-24…T-29 e T-35, e ensaios. Para
 | Dashboard | Resumo de OPs e FAs por status, atrasos, alertas e últimas movimentações; abaixo, o acompanhamento da programação com filtros recolhidos (período, status, obra, etapa, tipo de ensaio) e exportação em PDF |
 | Programação | Ciclos tri-semanais por obra, atingimento × meta, itens, efetivo por turno e etapas adicionais (retrabalho) |
 | PCP | Ordens de Produção (cadastro, produção, ocorrência, inspeção, liberação) e FAs (frentes/ações entre setores) |
-| Produção | Etapas/frentes (Soldagem, Montagem, Pintura…) com responsável; itens atribuídos por arrastar e soltar; OPs em produção |
-| Projetos/Obras | Obras, sub-projetos, ocultar/arquivar, pedidos (contrato aditivado, cada um com sua data de entrega) e itens numerados |
+| Produção | Etapas/frentes (Soldagem, Montagem, Pintura…) com responsável; itens atribuídos por arrastar e soltar; **Fabricação** (registro de cada processo do item em cada peça); OPs em produção |
+| Projetos/Obras | Obras, sub-projetos, ocultar/arquivar, pedidos (contrato aditivado, cada um com sua data de entrega), itens numerados com **materiais e processos por peça** ([docs/roteiro.md](docs/roteiro.md)) |
 | Almoxarifado | Materiais, entradas e saídas, solicitações da produção e consumo por item |
-| Qualidade | Inspeções de OPs e de itens e ensaios (execução → NII → NIII) |
+| Qualidade | Inspeções de OPs e de itens, ensaios (execução → NII → NIII) e processos dos itens aguardando inspeção |
 | Notificações | Avisos entre setores e providências (acesso pelo sino no topo) |
 | Histórico | Movimentações e auditoria completa (quem, quando, antes e depois) |
 | Relatórios | Desempenho por setor, motivos de parada, qualidade, materiais e FAs |

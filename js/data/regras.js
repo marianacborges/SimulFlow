@@ -240,3 +240,88 @@ export function concluidosDoPedido(itens, pedidoId, extras = []) {
 export function pedidosPorData(pedidos) {
   return pedidos.slice().sort((a, b) => (a.dataEntrega || '').localeCompare(b.dataEntrega || '') || String(a.numero).localeCompare(String(b.numero)));
 }
+
+// ---------------- Roteiro do item (processos e materiais, por peça) ----------------
+// Item com roteiro: processos [{ id, nome, etapaId, quantidade (opcional, por peça), unidade, exigeInspecao }]
+// e materiais [{ id, nome, qtdPorPeca, unidade, processoId (opcional), materialId (se cadastrado) }].
+// As peças são a quantidade prevista do item (peça nº 1, 2, 3…). Execução: { itemId, processoId, peca, status, consumo }.
+
+export const LIMITE_MATERIAIS_ITEM = 15;
+
+export function temRoteiro(item) {
+  return Array.isArray(item?.processos) && item.processos.length > 0;
+}
+
+export function pecasDoItem(item) {
+  return temRoteiro(item) ? Math.max(0, Math.floor(Number(item.previsto) || 0)) : 0;
+}
+
+/** "Estaca nº 3" (usa a unidade do item como nome da peça; "peça" por padrão). */
+export function rotuloPeca(item, n) {
+  const u = String(item?.unidade || '').trim();
+  const nome = !u || u === '%' || /^(un|kg|m|pç|pc)$/i.test(u) ? 'peça' : u;
+  return `${nome.charAt(0).toUpperCase()}${nome.slice(1)} nº ${n}`;
+}
+
+/** Material da lista do item → material do Almoxarifado (pelo vínculo salvo, ou pelo nome/código). */
+export function resolverMaterial(linha, materiais) {
+  if (!linha) return null;
+  const nome = String(linha.nome || '').trim().toLowerCase();
+  return materiais.find(m => m.id === linha.materialId) ||
+    (nome ? materiais.find(m => String(m.nome || '').trim().toLowerCase() === nome || String(m.codigo || '').trim().toLowerCase() === nome) : null) || null;
+}
+
+/** Última execução válida (não desfeita) do processo naquela peça, ou null. */
+export function execucaoAtual(execucoes, itemId, processoId, peca) {
+  let atual = null;
+  for (const e of execucoes) {
+    if (e.itemId !== itemId || e.processoId !== processoId || Number(e.peca) !== Number(peca) || e.status === 'estornada') continue;
+    if (!atual || String(e.criadoEm || '') >= String(atual.criadoEm || '')) atual = e;
+  }
+  return atual;
+}
+
+/** pendente | aguardando inspeção | concluída | reprovada (reprovada precisa ser refeita). */
+export function situacaoProcesso(execucoes, itemId, processoId, peca) {
+  return execucaoAtual(execucoes, itemId, processoId, peca)?.status || 'pendente';
+}
+
+export function pecaPronta(item, execucoes, peca) {
+  return temRoteiro(item) && item.processos.every(p => situacaoProcesso(execucoes, item.id, p.id, peca) === 'concluída');
+}
+
+/** Progresso do roteiro do item: por processo, peças prontas e total. */
+export function resumoRoteiro(item, execucoes) {
+  const n = pecasDoItem(item);
+  const porProcesso = (item?.processos || []).map(proc => {
+    const s = { proc, concluidas: 0, aguardando: 0, reprovadas: 0, pendentes: 0 };
+    for (let p = 1; p <= n; p++) {
+      const st = situacaoProcesso(execucoes, item.id, proc.id, p);
+      if (st === 'concluída') s.concluidas++; else if (st === 'aguardando inspeção') s.aguardando++; else if (st === 'reprovada') s.reprovadas++; else s.pendentes++;
+    }
+    return s;
+  });
+  let pecasProntas = 0;
+  for (let p = 1; p <= n; p++) if (pecaPronta(item, execucoes, p)) pecasProntas++;
+  const total = n * porProcesso.length;
+  const concluidas = porProcesso.reduce((s, x) => s + x.concluidas, 0);
+  return { pecas: n, processos: porProcesso, total, concluidas, pecasProntas, pct: total ? concluidas / total * 100 : 0 };
+}
+
+/**
+ * Materiais do item: necessário (peças × quantidade por peça), já consumido (pelas execuções) e a consumir
+ * (peças em que o processo do material ainda não foi feito; sem processo, peças ainda não prontas).
+ */
+export function materiaisDoItem(item, execucoes, materiais = []) {
+  const n = pecasDoItem(item);
+  const arred = x => Math.round(x * 1000) / 1000;
+  return (item?.materiais || []).map(linha => {
+    let faltam = 0;
+    for (let p = 1; p <= n; p++) {
+      if (linha.processoId) { const st = situacaoProcesso(execucoes, item.id, linha.processoId, p); if (st === 'pendente' || st === 'reprovada') faltam++; }
+      else if (!execucoes.some(e => e.itemId === item.id && Number(e.peca) === p && e.status !== 'estornada' && (e.consumo || []).some(c => c.linhaId === linha.id))) faltam++;
+    }
+    const consumido = execucoes.filter(e => e.itemId === item.id && e.status !== 'estornada').reduce((s, e) => s + (e.consumo || []).filter(c => c.linhaId === linha.id).reduce((a, c) => a + Number(c.quantidade || 0), 0), 0);
+    return { linha, material: resolverMaterial(linha, materiais), necessario: arred(n * Number(linha.qtdPorPeca || 0)), consumido: arred(consumido), aConsumir: arred(faltam * Number(linha.qtdPorPeca || 0)) };
+  });
+}

@@ -70,15 +70,17 @@ begin
   if pg_catalog.octet_length(p_dados::text) > 8000000 then
     raise exception 'Dados grandes demais para sincronizar (limite de 8 MB)';
   end if;
-  update public.sf_equipes
-     set dados = p_dados,
-         versao = versao + 1,
+  -- "dados || p_dados": as chaves que o aparelho não envia são mantidas (um aparelho com uma versão
+  -- mais antiga do site não conhece as coleções novas e não pode apagá-las ao gravar).
+  update public.sf_equipes e
+     set dados = e.dados || p_dados,
+         versao = e.versao + 1,
          atualizado_por = left(coalesce(p_aparelho, ''), 80),
          atualizado_em = now()
-   where codigo_hash = h and versao = p_versao
-  returning versao into nova;
+   where e.codigo_hash = h and e.versao = p_versao
+  returning e.versao into nova;
   if nova is null then
-    select versao into atual from public.sf_equipes where codigo_hash = h;
+    select e.versao into atual from public.sf_equipes e where e.codigo_hash = h;
     if atual is null then
       raise exception 'Equipe não encontrada';
     end if;

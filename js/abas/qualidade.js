@@ -6,6 +6,7 @@ import { controleEstado, abrirHistorico, nomeUsuario } from '../componentes/comu
 import { botoesItem, cliquesItem, badgeLaudo } from '../componentes/item-acoes.js';
 import { cliquesOP, badgeOP } from '../componentes/op-acoes.js';
 import { formExtra } from '../componentes/extra-form.js';
+import { aguardandoInspecao, cliquesRoteiro } from '../componentes/roteiro.js';
 import { percentual, horasNoStatus, gargalo, camposBuscaOP } from '../data/regras.js';
 
 const estado = { insp: { busca: '', resultado: '' }, laudo: { busca: '', status: '' }, ens: { busca: '', obra: '', tipo: '', pessoa: '', fechados: false } };
@@ -31,7 +32,8 @@ function viewInspecoes(ctx) {
     ${!f.resultado || f.resultado === 'pendente' ? html`<h2 style="margin-bottom:12px">Ordens aguardando inspeção</h2><div class="cards-grid">${pendentes.map(o => html`<article class="work-card">
       <div class="title-row"><a class="code" href="#/pcp/op/${o.id}">${o.numero}</a>${badgeOP(o)}</div><h2>${o.produto}</h2><p>${o.faFicha} · ${obra(o.obraId)?.nome || ''}</p>
       <div class="card-meta"><span>${o.produzido} unidades</span><span>Prazo ${data(o.prazo)}</span></div>
-      ${botao('Registrar inspeção', { acao: 'op-registro', dados: { id: o.id, tipo: 'inspeção' }, tam: 'sm', icone: 'shield', desab: !regra('inspecaoOP') })}</article>`)}</div>${pendentes.length ? '' : vazio()}` : ''}
+      ${botao('Registrar inspeção', { acao: 'op-registro', dados: { id: o.id, tipo: 'inspeção' }, tam: 'sm', icone: 'shield', desab: !regra('inspecaoOP') })}</article>`)}</div>${pendentes.length ? '' : vazio()}
+      ${aguardandoInspecao(ctx)}` : ''}
     ${f.resultado !== 'pendente' ? html`<section class="section"><div class="table-wrap"><div class="table-head"><h2>Inspeções realizadas</h2></div><div class="table-scroll"><table><thead><tr><th>Ordem</th><th>Resultado e observações</th><th>Data</th><th>Responsável</th></tr></thead><tbody>
       ${inspecoes.map(e => html`<tr><td class="code">${e.ref}</td><td>${e.descricao}</td><td>${data(e.em)}</td><td>${e.ator}</td></tr>`)}</tbody></table></div>${inspecoes.length ? '' : vazio()}</div></section>` : ''}`;
 }
@@ -152,7 +154,7 @@ export default {
     desligar = delegar(el, {
       mudanca: ctl.mudanca,
       cliques: {
-        ...ctl.cliques, ...cliquesItem(ctx), ...cliquesOP(ctx),
+        ...ctl.cliques, ...cliquesItem(ctx), ...cliquesOP(ctx), ...cliquesRoteiro(ctx),
         'ensaio-novo': () => formEnsaio(ctx),
         'ensaio-executar': d => { acoes.ensaios.executarEnsaio({ id: d.id }); toast('Execução registrada'); },
         'ensaio-decidir': d => decidir(ctx, store.obter('ensaios', d.id), d.decisao),

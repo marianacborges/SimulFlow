@@ -1,0 +1,134 @@
+// Roteiro do item (por peça): grade peças × processos para o operador registrar o que foi feito
+// (Produção › Fabricação), os materiais do item com a situação no Almoxarifado e a inspeção (Qualidade).
+// Os processos e materiais são cadastrados no formulário do item (Projetos/Obras › Novo item).
+import { html, ic, botao, badge, campo, seletor, modal, toast, vazio, progresso } from '../core/ui.js';
+import { numero, dataHora } from '../core/util.js';
+import { pecasDoItem, rotuloPeca, execucaoAtual, resumoRoteiro, materiaisDoItem, resolverMaterial } from '../data/regras.js';
+
+const ICONE = { 'concluída': 'check', 'aguardando inspeção': 'clock', reprovada: 'x', pendente: '' };
+const ROTULO = { 'concluída': 'Concluído', 'aguardando inspeção': 'Aguardando inspeção', reprovada: 'Reprovado: refazer', pendente: 'Pendente' };
+const TOM = { 'concluída': 'green', 'aguardando inspeção': 'amber', reprovada: 'red', pendente: 'neutral' };
+
+const qtd = (n, un) => `${numero(n, 3)} ${un || ''}`.trim();
+
+/** Materiais do item que não estão cadastrados no Almoxarifado (para sinalizar). */
+export function materiaisSemCadastro(item, materiais) {
+  return (item?.materiais || []).filter(l => !resolverMaterial(l, materiais));
+}
+
+/** Grade e materiais do roteiro de um item. */
+export function secaoRoteiroItem(ctx, item) {
+  const { store } = ctx;
+  const execucoes = store.filtrar('execucoes', e => e.itemId === item.id);
+  const n = pecasDoItem(item);
+  const r = resumoRoteiro(item, execucoes);
+  const etapa = id => store.obter('etapas', id);
+  const obra = store.obter('obras', item.obraId);
+  const linhas = [];
+  for (let p = 1; p <= n; p++) {
+    linhas.push(html`<tr><th scope="row">${rotuloPeca(item, p)}</th>${item.processos.map(proc => {
+      const ex = execucaoAtual(execucoes, item.id, proc.id, p);
+      const st = ex?.status || 'pendente';
+      const titulo = `${proc.nome} · ${rotuloPeca(item, p)}: ${ROTULO[st]}${ex ? ` (${ex.ator}, ${dataHora(ex.criadoEm)})` : ''}`;
+      return html`<td><button type="button" class="celula ${TOM[st]}" data-acao="roteiro-celula" data-item="${item.id}" data-proc="${proc.id}" data-peca="${p}" title="${titulo}" aria-label="${titulo}">${ICONE[st] ? ic(ICONE[st], 16) : ''}</button></td>`;
+    })}</tr>`);
+  }
+  const grade = html`<div class="table-wrap roteiro-grade"><div class="table-scroll"><table><thead><tr><th>Peça</th>${item.processos.map(proc => html`<th title="${proc.nome}">${proc.nome}<span class="subline">${[etapa(proc.etapaId)?.nome, proc.quantidade ? qtd(proc.quantidade, proc.unidade) : '', proc.exigeInspecao ? 'inspeção' : ''].filter(Boolean).join(' · ')}</span></th>`)}</tr></thead>
+    <tbody>${linhas}</tbody></table></div>
+    <div class="table-footer"><span class="legenda">${['pendente', 'concluída', 'aguardando inspeção', 'reprovada'].map(s => html`<span><i class="celula mini ${TOM[s]}">${ICONE[s] ? ic(ICONE[s], 11) : ''}</i>${ROTULO[s]}</span>`)}</span>
+      <span>Toque numa célula para registrar</span></div></div>`;
+  const materiais = materiaisDoItem(item, execucoes, store.todos('materiais'));
+  const tabelaMat = materiais.length ? html`<div class="table-wrap"><div class="table-head"><h3>Materiais do item</h3></div><div class="table-scroll"><table><thead><tr><th>Material</th><th>Gasto em</th><th>Necessário</th><th>Consumido</th><th>A consumir</th><th>Em estoque</th><th>Situação</th></tr></thead><tbody>
+    ${materiais.map(l => { const m = l.material; const un = m?.unidade || l.linha.unidade; const proc = item.processos.find(p => p.id === l.linha.processoId);
+      const falta = m ? Math.max(0, l.aConsumir - m.estoque) : 0;
+      return html`<tr><td><strong>${l.linha.nome}</strong>${m ? html`<span class="subline">${m.codigo}</span>` : ''}</td><td>${proc?.nome || 'Peça pronta'}</td><td>${qtd(l.necessario, un)}</td><td>${qtd(l.consumido, un)}</td><td>${qtd(l.aConsumir, un)}</td>
+        <td>${m ? qtd(m.estoque, m.unidade) : '—'}</td>
+        <td>${!m ? badge('Não cadastrado no Almoxarifado', 'amber') : falta > 0 ? badge(`Faltam ${qtd(falta, un)}`, 'red') : badge('Estoque suficiente', 'green')}</td></tr>`; })}
+    </tbody></table></div></div>` : '';
+  return html`<section class="section roteiro" id="roteiro-${item.id}">
+    <div class="section-title"><h2>${item.codigo}${item.descricao ? ' · ' + item.descricao : ''} <span class="count-pill">${r.pecasProntas}/${n} prontas</span></h2>
+      <div class="toolbar"><a class="btn outline sm" href="#/projetos/obra/${item.subprojetoId || item.obraId}?item=${item.id}">${ic('folder')}<span>${obra?.nome || 'Projeto'}</span></a></div></div>
+    <div class="roteiro-resumo">${progresso(r.pct, `${r.concluidas} de ${r.total} processos concluídos`)}</div>
+    ${grade}${tabelaMat}</section>`;
+}
+
+/** Processos aguardando inspeção (para a aba Qualidade). */
+export function aguardandoInspecao(ctx) {
+  const { store } = ctx;
+  const lista = store.filtrar('execucoes', e => e.status === 'aguardando inspeção').sort((a, b) => String(a.criadoEm).localeCompare(String(b.criadoEm)));
+  return html`<section class="section"><div class="section-title"><h2>Processos aguardando inspeção <span class="count-pill">${lista.length}</span></h2></div>
+    <div class="table-wrap">${lista.length ? html`<div class="table-scroll"><table><thead><tr><th>Item</th><th>Peça</th><th>Processo</th><th>Registrado por</th><th></th></tr></thead><tbody>
+    ${lista.map(e => { const i = store.obter('itens', e.itemId);
+      return html`<tr><td><strong>${i?.codigo || '—'}</strong><span class="subline">${store.obter('obras', i?.obraId)?.nome || ''}</span></td><td>${rotuloPeca(i, e.peca)}</td><td>${e.processo}</td><td>${e.ator}<span class="subline">${dataHora(e.criadoEm)}</span></td>
+        <td>${botao('Inspecionar', { acao: 'roteiro-celula', dados: { item: e.itemId, proc: e.processoId, peca: e.peca }, v: 'outline', tam: 'sm', icone: 'shield' })}</td></tr>`; })}
+    </tbody></table></div>` : vazio('Nenhum processo aguardando inspeção.')}</div></section>`;
+}
+
+function previaConsumo(store, item, proc, fator) {
+  const linhas = (item.materiais || []).filter(l => l.processoId === proc.id).map(l => {
+    const m = resolverMaterial(l, store.todos('materiais'));
+    const gasto = Math.round(Number(l.qtdPorPeca) * fator * 1000) / 1000;
+    return m ? html`<li>${qtd(gasto, m.unidade)} de <strong>${m.nome}</strong> <span class="${gasto > m.estoque ? 'red' : 'muted'}">(em estoque: ${qtd(m.estoque, m.unidade)})</span></li>`
+      : html`<li>${qtd(gasto, l.unidade)} de <strong>${l.nome}</strong> <span class="amber">(não cadastrado no Almoxarifado: só fica registrado)</span></li>`;
+  });
+  return linhas.length ? html`<p class="field-label" style="margin:4px 0">Baixa no Almoxarifado</p><ul class="lista-consumo">${linhas}</ul>` : html`<p class="muted small">Este processo não gasta materiais do item.</p>`;
+}
+
+function detalhes(item, ex) {
+  const consumo = (ex.consumo || []).map(c => `${qtd(c.quantidade, c.unidade)} de ${c.nome}${c.semCadastro ? ' (não cadastrado)' : ''}`).join(' · ') || 'nenhum material';
+  return html`<div class="detail-grid"><div><small>Situação</small><strong>${badge(ROTULO[ex.status] || ex.status, TOM[ex.status])}</strong></div>
+    ${ex.quantidade ? html`<div><small>Quantidade</small><strong>${numero(ex.quantidade, 3)}</strong></div>` : ''}<div><small>Registrado por</small><strong>${ex.ator}</strong><span class="subline">${dataHora(ex.criadoEm)}</span></div>
+    <div><small>Materiais baixados</small><strong>${consumo}</strong></div>
+    ${ex.inspecao ? html`<div><small>Inspeção</small><strong>${ex.inspecao.resultado} por ${ex.inspecao.por}</strong><span class="subline">${dataHora(ex.inspecao.em)}${ex.inspecao.nota ? ' · ' + ex.inspecao.nota : ''}</span></div>` : ''}</div>
+    ${ex.nota ? html`<p class="muted small">${ex.nota}</p>` : ''}`;
+}
+
+/** Clique numa célula: registrar (pendente/reprovado), inspecionar ou desfazer. */
+function abrirCelula(ctx, itemId, processoId, peca) {
+  const { store, regra, acoes } = ctx;
+  const item = store.obter('itens', itemId);
+  const proc = item?.processos?.find(p => p.id === processoId);
+  if (!proc) return;
+  const etapa = store.obter('etapas', proc.etapaId || item.etapaId);
+  const ex = execucaoAtual(store.todos('execucoes'), item.id, proc.id, peca);
+  const titulo = `${proc.nome} · ${rotuloPeca(item, peca)}`;
+  const podeExecutar = regra('executarOperacao', etapa);
+  const podeInspecionar = regra('inspecionarOperacao');
+  if (!ex || ex.status === 'reprovada') {
+    if (!podeExecutar) { toast('Somente a Produção (ou o supervisor da etapa) registra processos', 'erro'); return; }
+    modal({
+      titulo, rotuloOk: 'Concluir processo',
+      descricao: ex ? `Reprovado na inspeção${ex.inspecao?.nota ? ': ' + ex.inspecao.nota : ''}. Registre de novo quando for refeito.` : `Item ${item.codigo}${etapa ? ' · etapa ' + etapa.nome : ''}`,
+      corpo: html`<div class="form-grid">
+        ${proc.quantidade ? campo(`Quantidade feita (${proc.unidade || 'un'})`, html`<input name="quantidade" type="number" min="0" step="any" required value="${proc.quantidade}">`, { obrig: true, ajuda: `Previsto: ${qtd(proc.quantidade, proc.unidade)} por peça. Ajuste se foi outra quantidade; os materiais saem na mesma proporção.` }) : ''}
+        <div class="full" data-previa>${previaConsumo(store, item, proc, 1)}</div>
+        ${proc.exigeInspecao ? html`<p class="full muted small">${ic('shield')} Depois de registrar, fica aguardando a inspeção da Qualidade.</p>` : ''}
+        ${campo('Observação', html`<textarea name="nota" placeholder="Opcional"></textarea>`, { full: true })}</div>`,
+      aoMontar: form => {
+        const q = form.querySelector('[name=quantidade]');
+        q?.addEventListener('input', () => { form.querySelector('[data-previa]').innerHTML = String(previaConsumo(store, item, proc, (Number(q.value) || 0) / proc.quantidade)); });
+      },
+      onOk: d => { acoes.roteiro.concluirProcesso({ itemId: item.id, processoId: proc.id, peca, quantidade: d.quantidade, nota: d.nota }); toast(`${titulo}: registrado`); },
+    });
+    return;
+  }
+  const opcoes = [];
+  if (ex.status === 'aguardando inspeção' && podeInspecionar) opcoes.push({ v: 'aprovada', t: 'Aprovar na inspeção' }, { v: 'reprovada', t: 'Reprovar na inspeção (precisa refazer)' });
+  if (podeExecutar) opcoes.push({ v: 'desfazer', t: 'Desfazer este registro (devolve os materiais ao estoque)' });
+  if (!opcoes.length) { modal({ titulo, corpo: detalhes(item, ex), somenteLeitura: true }); return; }
+  modal({
+    titulo, rotuloOk: 'Confirmar',
+    corpo: html`${detalhes(item, ex)}<div class="form-grid" style="margin-top:12px">
+      ${campo('O que fazer?', seletor('acao', opcoes, opcoes[0].v), { full: true })}
+      ${campo('Observação', html`<textarea name="nota" placeholder="Obrigatória para reprovar ou desfazer"></textarea>`, { full: true })}</div>`,
+    onOk: d => {
+      if (d.acao === 'desfazer') { acoes.roteiro.desfazerProcesso({ id: ex.id, nota: d.nota }); toast('Registro desfeito; materiais devolvidos ao estoque'); }
+      else { acoes.roteiro.inspecionarProcesso({ id: ex.id, resultado: d.acao, nota: d.nota }); toast(d.acao === 'aprovada' ? 'Inspeção aprovada' : 'Inspeção reprovada: o processo volta para ser refeito'); }
+    },
+  });
+}
+
+/** Ações de clique do roteiro (para delegar nas abas). */
+export function cliquesRoteiro(ctx) {
+  return { 'roteiro-celula': d => abrirCelula(ctx, d.item, d.proc, Number(d.peca)) };
+}

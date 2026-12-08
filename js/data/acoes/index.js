@@ -11,8 +11,9 @@ import * as fas from './fas.js';
 import * as materiais from './materiais.js';
 import * as eventos from './eventos.js';
 import * as dados from './dados.js';
+import * as roteiro from './roteiro.js';
 
-const MODULOS = { usuarios, obras, itens, etapas, programacao, ensaios, ops, fas, materiais, eventos, dados };
+const MODULOS = { usuarios, obras, itens, etapas, programacao, ensaios, ops, fas, materiais, eventos, dados, roteiro };
 
 export function criarAcoes(store, usuarioAtual) {
   const fachada = {};

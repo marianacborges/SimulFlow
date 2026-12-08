@@ -1,6 +1,7 @@
 // Itens numerados (ex.: T-24, T-35): cadastro, avanço, etapa, laudo, consumo e mudança de ciclo.
 import { exigir, exigirTexto, exigirNumero, exigirData, auditar, notificar, autorizar, camposDoForm, obraRaiz } from './base.js';
 import { regrasAcesso } from '../../core/permissoes.js';
+import { normalizarRoteiro, atualizarRealizado } from './roteiro.js';
 import { config } from '../../core/config.js';
 import { itemAtrasado, observacaoObrigatoria, podeConcluir } from '../regras.js';
 
@@ -48,7 +49,17 @@ export function salvarItem(store, u, dados) {
     }
     const responsavelId = dados.responsavelId || null;
     if (responsavelId) exigir(store.obter('usuarios', responsavelId)?.ativo, 'Responsável deve ser um usuário ativo');
+    // Roteiro (processos e materiais por peça): só altera se o formulário enviou as listas.
+    const roteiro = dados.processos !== undefined || dados.materiais !== undefined
+      ? normalizarRoteiro(store, anterior, { processos: dados.processos ?? anterior?.processos, materiais: dados.materiais ?? anterior?.materiais }, store.filtrar('etapas', e => obrasDaRaiz(store, raiz.id).includes(e.obraId)).map(e => e.id))
+      : { processos: anterior?.processos || [], materiais: anterior?.materiais || [] };
+    if (roteiro.processos.length) {
+      exigir(Number.isInteger(previsto) && previsto <= 500, 'Com processos, a quantidade prevista é o número de peças: um número inteiro de 1 a 500');
+      const maior = Math.max(0, ...store.filtrar('execucoes', e => e.itemId === dados.id && e.status !== 'estornada').map(e => Number(e.peca) || 0));
+      exigir(previsto >= maior, `Já há processos registrados na peça nº ${maior}: a quantidade prevista não pode ser menor que ${maior}`);
+    }
     const valores = {
+      processos: roteiro.processos, materiais: roteiro.materiais,
       obraId: raiz.id, subprojetoId, pedidoId, cicloId, etapaId, responsavelId, codigo, serie, opNumero, prazo, previsto,
       descricao: String(dados.descricao || '').trim(),
       unidade: String(dados.unidade || '').trim() || 'peça',
@@ -56,6 +67,7 @@ export function salvarItem(store, u, dados) {
     };
     const reg = anterior ? store.atualizar('itens', anterior.id, valores)
       : store.inserir('itens', { ...valores, realizado: 0, laudo: null, consumo: [], arquivado: false });
+    atualizarRealizado(store, reg);
     auditar(store, u, { acao: anterior ? 'Edição' : 'Cadastro', entidade: 'item', entidadeId: reg.id, obraId: raiz.id, antes: anterior, depois: reg });
     return reg;
   });
@@ -77,6 +89,7 @@ export function atualizarAvanco(store, u, { id, realizado, turno, nota = '', sem
   autorizar(store, u, regrasAcesso.atualizarItem(u, etapa), 'quantidade', { entidade: 'item', entidadeId: id, obraId: item?.obraId });
   return store.transacao(() => {
     const i = itemAtivo(store, id);
+    exigir(!(i.processos || []).length, 'O avanço deste item vem do roteiro: registre os processos em Produção › Fabricação');
     exigir(config.app.turnos.includes(turno), 'Informe o turno');
     const novo = exigirNumero(realizado, 'a quantidade realizada', { min: 0 });
     exigir(novo <= i.previsto, `A quantidade realizada não pode passar de ${i.previsto}`);

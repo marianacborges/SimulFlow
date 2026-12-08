@@ -1,5 +1,5 @@
 // Aba Produção: etapas/frentes de trabalho (Soldagem, Montagem, Pintura…) com responsável, e itens por etapa.
-// Rotas: #/producao/etapas · #/producao/ops
+// Rotas: #/producao/etapas · #/producao/fabricacao · #/producao/ops
 import { html, cabecalho, subabas, botao, badge, toast, busca, filtro, alternar, vazio, delegar, progresso } from '../core/ui.js';
 import { config } from '../core/config.js';
 import { data, hoje } from '../core/util.js';
@@ -7,9 +7,11 @@ import { controleEstado, abrirHistorico } from '../componentes/comuns.js';
 import { formEtapa } from '../componentes/etapa-form.js';
 import { botoesItem, cliquesItem, badgeLaudo } from '../componentes/item-acoes.js';
 import { cliquesOP, badgeOP, progressoDaOP } from '../componentes/op-acoes.js';
+import { secaoRoteiroItem, cliquesRoteiro } from '../componentes/roteiro.js';
+import { resumoRoteiro, temRoteiro } from '../data/regras.js';
 import { percentual, statusItem, opAtrasada, combinaOP } from '../data/regras.js';
 
-const estado = { quadro: { obra: '', arquivados: false }, ops: { busca: '', status: '', setor: '' } };
+const estado = { quadro: { obra: '', arquivados: false }, ops: { busca: '', status: '', setor: '' }, fab: { item: '' } };
 let desligar = null;
 
 function obrasDaRaiz(store, raizId) {
@@ -60,6 +62,20 @@ function viewQuadro(ctx) {
     ${obra ? html`<div class="board">${coluna(null, -1)}${etapas.map((e, i) => coluna(e, i))}</div>` : vazio('Nenhuma obra ativa. Cadastre em Projetos/Obras.')}`;
 }
 
+/** Fabricação: itens com processos, para o operador registrar cada processo em cada peça. */
+function viewFabricacao(ctx) {
+  const { store } = ctx;
+  const itens = store.filtrar('itens', i => temRoteiro(i) && !i.arquivado && !store.obter('obras', i.obraId)?.arquivado)
+    .sort((a, b) => a.codigo.localeCompare(b.codigo, 'pt-BR', { numeric: true }));
+  if (ctx.query?.item && itens.some(i => i.id === ctx.query.item)) estado.fab.item = ctx.query.item;
+  const itemId = itens.some(i => i.id === estado.fab.item) ? estado.fab.item : itens[0]?.id || '';
+  const item = store.obter('itens', itemId);
+  const rotulo = i => { const r = resumoRoteiro(i, store.filtrar('execucoes', e => e.itemId === i.id)); return `${store.obter('obras', i.obraId)?.nome || ''} › ${i.codigo}${i.descricao ? ' · ' + i.descricao : ''} · ${r.pecasProntas}/${r.pecas} prontas`; };
+  return html`${cabecalho('Fabricação', '')}
+    ${itens.length ? html`<div class="filters">${filtro('fab.item', itens.map(i => ({ v: i.id, t: rotulo(i) })), itemId, 'Item')}</div>${secaoRoteiroItem(ctx, item)}`
+      : vazio('Nenhum item com processos. Os processos e materiais são cadastrados no item, em Projetos/Obras › Novo item.')}`;
+}
+
 function viewOPs(ctx) {
   const { store, regra } = ctx;
   const f = estado.ops;
@@ -89,7 +105,7 @@ export default {
     desligar = delegar(el, {
       mudanca: ctl.mudanca,
       cliques: {
-        ...ctl.cliques, ...cliquesItem(ctx), ...cliquesOP(ctx),
+        ...ctl.cliques, ...cliquesItem(ctx), ...cliquesOP(ctx), ...cliquesRoteiro(ctx),
         'etapa-nova': d => formEtapa(ctx, d.obra),
         'etapa-editar': d => { const e = store.obter('etapas', d.id); formEtapa(ctx, e.obraId, e); },
         'etapa-ordem': d => acoes.etapas.reordenarEtapa({ id: d.id, delta: Number(d.delta) }),
@@ -101,6 +117,6 @@ export default {
   onUnmount() { desligar?.(); },
   render(el, ctx) {
     const [secao = 'etapas'] = ctx.params;
-    el.innerHTML = String(html`<main class="page">${subabas([['etapas', 'Itens por etapa', 'factory'], ['ops', 'Ordens de produção', 'clipboard']], secao, 'producao')}${secao === 'ops' ? viewOPs(ctx) : viewQuadro(ctx)}</main>`);
+    el.innerHTML = String(html`<main class="page">${subabas([['etapas', 'Itens por etapa', 'factory'], ['fabricacao', 'Fabricação', 'wrench'], ['ops', 'Ordens de produção', 'clipboard']], secao, 'producao')}${secao === 'ops' ? viewOPs(ctx) : secao === 'fabricacao' ? viewFabricacao(ctx) : viewQuadro(ctx)}</main>`);
   },
 };

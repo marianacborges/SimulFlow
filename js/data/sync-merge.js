@@ -116,6 +116,8 @@ export function juntar(base, local, nuvem) {
   if (gL !== gB) return dadosDaNuvem(local);
   const r = { config: juntarConfig(base.config, local.config, nuvem.config) };
   for (const c of COLECOES_NUVEM) r[c] = juntarLista(base[c], local[c], nuvem[c]);
+  // Partes que esta versão do site não conhece (de uma versão mais nova): ficam como estão na nuvem.
+  for (const k of Object.keys(nuvem)) if (!(k in r)) r[k] = nuvem[k];
   const copia = JSON.parse(JSON.stringify(r)); // renumerarFAs altera os registros: nunca os dos lados de entrada
   renumerarFAs(copia);
   return copia;

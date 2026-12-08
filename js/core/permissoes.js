@@ -62,6 +62,9 @@ export const regrasAcesso = {
   arquivarProgramacao: u => ehHost(u) || (pode(u, 'programacao', true) && temFuncao(u, 'gestor')),
   criarExtra: u => ehHost(u) || temFuncao(u, 'etapa_adicional'),
   atualizarExtra: (u, x) => ehHost(u) || (pode(u, 'programacao', true) && !!x && (x.responsavelId === u.id || x.criadoPor === u.id)),
+  // Roteiro do item: cadastro junto com o item (Projetos/Obras); execução pela Produção (ou supervisor da etapa); inspeção pela Qualidade
+  executarOperacao: (u, etapa) => regrasAcesso.atualizarItem(u, etapa),
+  inspecionarOperacao: u => pode(u, 'qualidade', true),
   // Qualidade
   laudo: u => pode(u, 'qualidade', true),
   inspecaoOP: u => pode(u, 'qualidade', true),
