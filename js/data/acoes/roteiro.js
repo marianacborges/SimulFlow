@@ -163,3 +163,20 @@ export function inspecionarProcesso(store, u, { id, resultado, nota = '' }) {
     auditar(store, u, { acao: `Inspeção de processo ${resultado}`, entidade: 'item', entidadeId: ex.itemId, obraId: ex.obraId, antes: { processo: ex.processo, peca: ex.peca, status: ex.status }, depois: { status }, nota: obs });
   });
 }
+
+/** Observações do roteiro (quadro opcional: como a obra está seguindo, combinados, pendências). */
+export function salvarObservacoes(store, u, { itemId, texto }) {
+  const item = store.obter('itens', itemId);
+  const etapa = store.obter('etapas', item?.etapaId);
+  autorizar(store, u, regrasAcesso.editarItens(u) || regrasAcesso.executarOperacao(u, etapa), 'observações do roteiro', { entidade: 'item', entidadeId: itemId, obraId: item?.obraId },
+    'Somente quem edita itens ou registra na Produção pode escrever as observações');
+  return store.transacao(() => {
+    exigir(item && !item.arquivado, 'Item não encontrado');
+    const t = String(texto ?? '').trim();
+    exigir(t.length <= 5000, 'Observações muito longas (máximo de 5.000 caracteres)');
+    const antes = item.observacoesRoteiro || null;
+    const depois = t ? { texto: t, por: u.nome, atorId: u.id, em: new Date().toISOString() } : null;
+    store.atualizar('itens', item.id, { observacoesRoteiro: depois });
+    auditar(store, u, { acao: 'Observações do roteiro', entidade: 'item', entidadeId: item.id, obraId: item.obraId, antes: antes ? { texto: antes.texto } : null, depois: depois ? { texto: t } : null });
+  });
+}

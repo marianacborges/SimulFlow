@@ -230,7 +230,7 @@ export function botoesItem(ctx, item, opcoes = ['avanco', 'laudo', 'historico'])
   const b = {
     editar: () => botao('', { acao: 'item-editar', dados: { id: item.id }, v: 'ghost', tam: 'icon', icone: 'edit', titulo: `Editar ${item.codigo}`, desab: !ativo || !regra('editarItens') }),
     avanco: () => temRoteiro(item)
-      ? html`<a class="btn outline sm" href="#/producao/fabricacao?item=${item.id}" title="Avanço pelos processos do roteiro (Produção › Fabricação)">${ic('wrench')}<span>Processos</span></a>`
+      ? html`<a class="btn outline sm" href="#/projetos/item/${item.id}" title="Abrir o roteiro do item (avanço pelos processos)">${ic('wrench')}<span>Roteiro</span></a>`
       : botao('Avanço', { acao: 'item-avanco', dados: { id: item.id }, v: 'outline', tam: 'sm', icone: 'play', desab: !ativo || !regra('atualizarItem', etapa), titulo: 'Atualizar avanço' }),
     mover: () => botao('', { acao: 'item-mover', dados: { id: item.id }, v: 'ghost', tam: 'icon', icone: 'move', titulo: 'Mover de etapa', desab: !ativo || !regra('moverItem') }),
     laudo: () => pode('qualidade') ? botao('Inspeção', { acao: 'item-laudo', dados: { id: item.id }, v: 'outline', tam: 'sm', icone: 'shield', desab: !ativo || !regra('laudo') }) : '',

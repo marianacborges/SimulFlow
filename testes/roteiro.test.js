@@ -139,3 +139,18 @@ test('não remove processo que já tem registros; só a Produção registra', ()
   const it = store.obter('itens', item.id);
   assert.throws(() => acoes.itens.salvarItem({ id: it.id, obraId: 'o', codigo: it.codigo, previsto: 8, prazo: it.prazo, processos: it.processos.filter(p => p.id !== 'p-ponteira'), materiais: it.materiais.filter(m => m.processoId !== 'p-ponteira') }), /já tem registros/);
 });
+
+test('observações do roteiro: Produção ou quem edita itens escreve; vazio apaga; Qualidade não', () => {
+  const { store, acoes, como } = cenario();
+  const item = itemEstaca(acoes);
+  como('op');
+  acoes.roteiro.salvarObservacoes({ itemId: item.id, texto: '  Estacas 1 a 3 liberadas para pintura.  ' });
+  const obs = store.obter('itens', item.id).observacoesRoteiro;
+  assert.equal(obs.texto, 'Estacas 1 a 3 liberadas para pintura.');
+  assert.equal(obs.por, 'Operador');
+  como('qa');
+  assert.throws(() => acoes.roteiro.salvarObservacoes({ itemId: item.id, texto: 'x' }), /Somente quem edita itens/);
+  como('host');
+  acoes.roteiro.salvarObservacoes({ itemId: item.id, texto: '' });
+  assert.equal(store.obter('itens', item.id).observacoesRoteiro, null);
+});

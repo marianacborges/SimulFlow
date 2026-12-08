@@ -1,12 +1,12 @@
 // Aba Projetos/Obras: obras, sub-projetos, ocultar/arquivar, pedidos (contrato aditivado) e itens.
-// Rotas: #/projetos · #/projetos/obra/<id> · #/projetos/pedido/<id> · #/projetos/ops
+// Rotas: #/projetos · #/projetos/obra/<id> · #/projetos/item/<id> (roteiro do item) · #/projetos/pedido/<id> · #/projetos/ops
 import { html, cabecalho, subabas, botao, badge, campo, seletor, modal, toast, confirmar, busca, alternar, vazio, delegar, progresso, filtro } from '../core/ui.js';
 import { config } from '../core/config.js';
 import { data, combinaTexto, hoje } from '../core/util.js';
 import { controleEstado, formCamposExtras, mostrarCamposExtras, abrirHistorico } from '../componentes/comuns.js';
 import { formItem, botoesItem, cliquesItem, badgeLaudo } from '../componentes/item-acoes.js';
 import { cliquesOP, modalRegistroOP } from '../componentes/op-acoes.js';
-import { materiaisSemCadastro } from '../componentes/roteiro.js';
+import { materiaisSemCadastro, paginaRoteiro, cliquesRoteiro } from '../componentes/roteiro.js';
 import { percentual, statusItem, concluidosDoPedido, pedidosPorData, opAtrasada, progressoOP, atingimento } from '../data/regras.js';
 
 const estado = { lista: { busca: '', arquivados: false, ocultos: false }, obra: { busca: '', arquivados: false }, vinc: { busca: '', risco: '' } };
@@ -98,7 +98,7 @@ function tabelaItens(ctx, itens, { destacar } = {}) {
   return html`<div class="table-scroll"><table><thead><tr><th>Item / série</th><th>Pedido</th><th>Etapa</th><th>Avanço</th><th>Prazo</th><th>Inspeção</th><th>Status</th><th>Ações</th></tr></thead><tbody>
     ${itens.map(i => {
       const st = statusItem(i, store.obter('ciclos', i.cicloId), store.todos('ensaios'), hoje(), extras);
-      return html`<tr class="${i.id === destacar ? 'destacado' : ''}" id="item-${i.id}"><td><strong>${i.codigo}</strong><span class="subline">${[i.descricao, i.serie].filter(Boolean).join(' · ')}</span>${i.subprojetoId ? html`<span class="subline">${store.obter('obras', i.subprojetoId)?.nome}</span>` : ''}${i.opNumero ? html`<span class="subline">${i.opNumero}</span>` : ''}${roteiroResumo(store, i)}</td>
+      return html`<tr class="${i.id === destacar ? 'destacado' : ''}" id="item-${i.id}"><td><a class="code" href="#/projetos/item/${i.id}" title="Abrir o roteiro de ${i.codigo}">${i.codigo}</a><span class="subline">${[i.descricao, i.serie].filter(Boolean).join(' · ')}</span>${i.subprojetoId ? html`<span class="subline">${store.obter('obras', i.subprojetoId)?.nome}</span>` : ''}${i.opNumero ? html`<span class="subline">${i.opNumero}</span>` : ''}${roteiroResumo(store, i)}</td>
         <td>${store.obter('pedidos', i.pedidoId)?.numero || '—'}</td><td>${store.obter('etapas', i.etapaId)?.nome || 'Sem etapa'}</td>
         <td>${progresso(percentual(i, extras), `${i.realizado}/${i.previsto} ${i.unidade}`)}</td><td class="${i.prazo < hoje() && st !== 'concluído' ? 'red' : ''}">${data(i.prazo)}</td>
         <td>${badgeLaudo(i)}</td><td>${badge(i.arquivado ? 'Arquivado' : st)}</td><td>${botoesItem(ctx, i, ['editar', 'avanco', 'historico', 'arquivar'])}</td></tr>`;
@@ -192,7 +192,7 @@ export default {
     desligar = delegar(el, {
       mudanca: ctl.mudanca,
       cliques: {
-        ...ctl.cliques, ...cliquesItem(ctx), ...cliquesOP(ctx),
+        ...ctl.cliques, ...cliquesItem(ctx), ...cliquesOP(ctx), ...cliquesRoteiro(ctx),
         'obra-nova': () => formObra(ctx),
         'obra-editar': d => formObra(ctx, store.obter('obras', d.id)),
         'obra-sub': d => formObra(ctx, null, d.id),
@@ -218,7 +218,7 @@ export default {
   onUnmount() { desligar?.(); },
   render(el, ctx) {
     const [secao = '', id] = ctx.params;
-    const corpo = secao === 'obra' ? viewObra(ctx, id) : secao === 'pedido' ? viewPedido(ctx, id) : secao === 'ops' ? viewVinculadas(ctx) : viewLista(ctx);
+    const corpo = secao === 'obra' ? viewObra(ctx, id) : secao === 'item' ? paginaRoteiro(ctx, ctx.store.obter('itens', id)) : secao === 'pedido' ? viewPedido(ctx, id) : secao === 'ops' ? viewVinculadas(ctx) : viewLista(ctx);
     el.innerHTML = String(html`<main class="page">${subabas([['lista', 'Projetos/Obras', 'folder'], ['ops', 'Ordens vinculadas', 'clipboard']], secao === 'ops' ? 'ops' : 'lista', 'projetos')}${corpo}</main>`);
     if (ctx.query?.item && ctx.query.item !== rolado) { rolado = ctx.query.item; el.querySelector(`#item-${CSS.escape(ctx.query.item)}`)?.scrollIntoView({ block: 'center' }); }
   },

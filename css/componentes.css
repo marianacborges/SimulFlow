@@ -286,3 +286,6 @@ details.multi[open] .check-list { margin-top: 6px; background: var(--card); }
 .mat-situacao.alerta { color: var(--amber); font-weight: 600; }
 @media (max-width: 760px) { .mat-linha, .proc-linha { grid-template-columns: 1fr 1fr; padding-bottom: 10px; border-bottom: 1px dashed var(--border); } .mat-nome, .proc-linha > input[name="proc_nome[]"] { grid-column: 1 / -1; } }
 .lista-consumo { margin: 0 0 4px 18px; padding: 0; font-size: 13px; line-height: 1.6; }
+
+.observacoes-roteiro textarea { width: 100%; min-height: 140px; }
+.obs-texto { white-space: pre-wrap; margin: 0; }

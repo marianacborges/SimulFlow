@@ -1,8 +1,8 @@
 // Roteiro do item (por peça): grade peças × processos para o operador registrar o que foi feito
 // (Produção › Fabricação), os materiais do item com a situação no Almoxarifado e a inspeção (Qualidade).
 // Os processos e materiais são cadastrados no formulário do item (Projetos/Obras › Novo item).
-import { html, ic, botao, badge, campo, seletor, modal, toast, vazio, progresso } from '../core/ui.js';
-import { numero, dataHora } from '../core/util.js';
+import { html, ic, botao, badge, campo, seletor, modal, toast, vazio, progresso, cabecalho, stat } from '../core/ui.js';
+import { numero, dataHora, data } from '../core/util.js';
 import { pecasDoItem, rotuloPeca, execucaoAtual, resumoRoteiro, materiaisDoItem, resolverMaterial } from '../data/regras.js';
 
 const ICONE = { 'concluída': 'check', 'aguardando inspeção': 'clock', reprovada: 'x', pendente: '' };
@@ -16,14 +16,13 @@ export function materiaisSemCadastro(item, materiais) {
   return (item?.materiais || []).filter(l => !resolverMaterial(l, materiais));
 }
 
-/** Grade e materiais do roteiro de um item. */
-export function secaoRoteiroItem(ctx, item) {
+/** Grade e materiais do roteiro de um item. pagina: true dentro da página do roteiro (sem o título da seção). */
+export function secaoRoteiroItem(ctx, item, { pagina = false } = {}) {
   const { store } = ctx;
   const execucoes = store.filtrar('execucoes', e => e.itemId === item.id);
   const n = pecasDoItem(item);
   const r = resumoRoteiro(item, execucoes);
   const etapa = id => store.obter('etapas', id);
-  const obra = store.obter('obras', item.obraId);
   const linhas = [];
   for (let p = 1; p <= n; p++) {
     linhas.push(html`<tr><th scope="row">${rotuloPeca(item, p)}</th>${item.processos.map(proc => {
@@ -46,8 +45,8 @@ export function secaoRoteiroItem(ctx, item) {
         <td>${!m ? badge('Não cadastrado no Almoxarifado', 'amber') : falta > 0 ? badge(`Faltam ${qtd(falta, un)}`, 'red') : badge('Estoque suficiente', 'green')}</td></tr>`; })}
     </tbody></table></div></div>` : '';
   return html`<section class="section roteiro" id="roteiro-${item.id}">
-    <div class="section-title"><h2>${item.codigo}${item.descricao ? ' · ' + item.descricao : ''} <span class="count-pill">${r.pecasProntas}/${n} prontas</span></h2>
-      <div class="toolbar"><a class="btn outline sm" href="#/projetos/obra/${item.subprojetoId || item.obraId}?item=${item.id}">${ic('folder')}<span>${obra?.nome || 'Projeto'}</span></a></div></div>
+    ${pagina ? html`<div class="section-title"><h2>Processos por peça</h2></div>` : html`<div class="section-title"><h2>${item.codigo}${item.descricao ? ' · ' + item.descricao : ''} <span class="count-pill">${r.pecasProntas}/${n} prontas</span></h2>
+      <div class="toolbar"><a class="btn outline sm" href="#/projetos/item/${item.id}">${ic('file')}<span>Página do roteiro</span></a></div></div>`}
     <div class="roteiro-resumo">${progresso(r.pct, `${r.concluidas} de ${r.total} processos concluídos`)}</div>
     ${grade}${tabelaMat}</section>`;
 }
@@ -130,5 +129,52 @@ function abrirCelula(ctx, itemId, processoId, peca) {
 
 /** Ações de clique do roteiro (para delegar nas abas). */
 export function cliquesRoteiro(ctx) {
-  return { 'roteiro-celula': d => abrirCelula(ctx, d.item, d.proc, Number(d.peca)) };
+  return {
+    'roteiro-celula': d => abrirCelula(ctx, d.item, d.proc, Number(d.peca)),
+    'roteiro-obs-salvar': (d, el) => {
+      const texto = el.closest('.observacoes-roteiro')?.querySelector('[data-obs-roteiro]')?.value ?? '';
+      ctx.acoes.roteiro.salvarObservacoes({ itemId: d.item, texto });
+      delete rascunhos[d.item];
+      toast(texto.trim() ? 'Observações salvas' : 'Observações apagadas');
+    },
+  };
+}
+
+// Rascunho das observações enquanto a pessoa escreve (a página pode ser redesenhada pela sincronização).
+const rascunhos = {};
+if (typeof document !== 'undefined') {
+  document.addEventListener('input', e => { const t = e.target; if (t?.matches?.('[data-obs-roteiro]')) rascunhos[t.dataset.item] = t.value; });
+}
+
+/** Página do roteiro do item: resumo, grade peças × processos, materiais e o quadro de observações. */
+export function paginaRoteiro(ctx, item) {
+  const { store, regra } = ctx;
+  if (!item) return html`${cabecalho('Item não encontrado', '')}<a class="btn outline" href="#/projetos">Voltar</a>`;
+  const obra = store.obter('obras', item.obraId);
+  const sub = store.obter('obras', item.subprojetoId);
+  const pedido = store.obter('pedidos', item.pedidoId);
+  const execucoes = store.filtrar('execucoes', e => e.itemId === item.id);
+  const r = resumoRoteiro(item, execucoes);
+  const semCadastro = materiaisSemCadastro(item, store.todos('materiais'));
+  const aguardando = execucoes.filter(e => e.status === 'aguardando inspeção').length;
+  const etapa = store.obter('etapas', item.etapaId);
+  const podeEscrever = !item.arquivado && (regra('editarItens') || regra('executarOperacao', etapa));
+  const obs = item.observacoesRoteiro;
+  const temProcessos = (item.processos || []).length > 0;
+  return html`<p class="muted small"><a class="link" href="#/projetos">Projetos/Obras</a> / <a class="link" href="#/projetos/obra/${obra?.id}">${obra?.nome || 'Projeto'}</a>${sub ? html` / <a class="link" href="#/projetos/obra/${sub.id}">${sub.nome}</a>` : ''} / ${item.codigo}</p>
+    ${cabecalho(`Roteiro · ${item.codigo}${item.descricao ? ' · ' + item.descricao : ''}`, [pedido ? `Pedido ${pedido.numero}` : '', item.prazo ? `prazo ${data(item.prazo)}` : '', item.opNumero || ''].filter(Boolean).join(' · '), html`
+      ${botao('Editar item', { acao: 'item-editar', dados: { id: item.id }, v: 'outline', icone: 'edit', desab: item.arquivado || !regra('editarItens') })}
+      ${botao('Histórico', { acao: 'item-historico', dados: { id: item.id }, v: 'outline', icone: 'history' })}`)}
+    ${temProcessos ? html`<div class="stats">${stat({ rotulo: 'Peças prontas', valor: `${r.pecasProntas}/${r.pecas}`, icone: 'check', cor: 'green', rodape: 'Todos os processos concluídos' })}
+      ${stat({ rotulo: 'Processos concluídos', valor: `${numero(r.pct, 0)}%`, icone: 'wrench', rodape: `${r.concluidas} de ${r.total}` })}
+      ${stat({ rotulo: 'Aguardando inspeção', valor: aguardando, icone: 'shield', cor: 'amber', rodape: 'Qualidade' })}
+      ${stat({ rotulo: 'Materiais sem cadastro', valor: semCadastro.length, icone: 'alert', cor: semCadastro.length ? 'red' : 'blue', rodape: 'Não estão no Almoxarifado' })}</div>
+      ${secaoRoteiroItem(ctx, item, { pagina: true })}`
+      : html`<section class="section"><div class="table-wrap">${vazio('Este item ainda não tem processos. Use "Editar item" e preencha Materiais (por peça) e Processos no fim do formulário.')}</div></section>`}
+    <section class="section panel observacoes-roteiro"><div class="title-row"><h2>Observações</h2>${obs ? html`<span class="muted small">Atualizado por ${obs.por} em ${dataHora(obs.em)}</span>` : ''}</div>
+      <p class="muted small" style="margin:4px 0 10px">Opcional: como a obra está seguindo, combinados com o cliente, pendências, cuidados na fabricação.</p>
+      ${podeEscrever ? html`<textarea data-obs-roteiro data-item="${item.id}" rows="6" maxlength="5000" placeholder="Ex.: Estacas 1 a 3 liberadas para pintura. Aguardando chegada das ponteiras para as estacas 6 a 8.">${rascunhos[item.id] ?? obs?.texto ?? ''}</textarea>
+        <div class="toolbar" style="margin-top:10px">${botao('Salvar observações', { acao: 'roteiro-obs-salvar', dados: { item: item.id }, icone: 'check' })}</div>`
+        : html`<p class="obs-texto">${obs?.texto || 'Nenhuma observação.'}</p>`}
+    </section>`;
 }

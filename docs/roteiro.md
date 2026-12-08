@@ -32,11 +32,22 @@ Caminho: **Projetos/Obras › Projeto › Novo item** (ou editar o item) › **M
 Ao registrar **"Soldar ponteira" na Estaca nº 3**, o estoque de ponteiras passa de 8 para 7 e o
 arame diminui 0,5 kg.
 
+## Página do roteiro
+
+Cada item tem a sua página: **Projetos/Obras › projeto › clique no código do item** (ou no botão
+**Roteiro**). Ela mostra:
+- os cartões: peças prontas, processos concluídos, aguardando inspeção e materiais sem cadastro;
+- a grade peças × processos, onde dá para registrar direto;
+- a tabela de materiais;
+- o quadro opcional de **Observações**, para explicar como a obra está seguindo, combinados e
+  pendências. Ele grava quem escreveu e quando, e pode ser preenchido por quem edita itens ou
+  registra na Produção.
+
 ## Onde fica cada parte
 
 | Aba | O que faz |
 | --- | --- |
-| **Projetos/Obras** | Cadastro dos materiais e processos no item. A lista de itens mostra quantos processos e materiais o item tem, avisa material não cadastrado e tem o botão **Processos**. |
+| **Projetos/Obras** | Cadastro dos materiais e processos no item. A lista de itens mostra quantos processos e materiais o item tem, avisa material não cadastrado e abre a página do roteiro (código do item ou botão **Roteiro**). |
 | **Produção › Fabricação** | O operador escolhe o item e toca na célula (peça × processo) para registrar. Se o processo tem quantidade, dá para informar outra (ex.: 14 lastros), e os materiais do processo saem na mesma proporção. |
 | **Qualidade › Inspeções de OPs** | Lista os processos aguardando inspeção, para aprovar ou reprovar. |
 | **Almoxarifado** | Coluna "A consumir (itens)" e o cartão "Faltam para os itens". |
@@ -51,7 +62,7 @@ arame diminui 0,5 kg.
 - **Inspeção (por processo):** o processo que exige inspeção fica *aguardando inspeção* até a
   Qualidade aprovar. Se for reprovado, precisa ser refeito, e o novo registro gasta material de novo.
 - **Avanço do item:** é o número de peças prontas, ou seja, peças com todos os processos concluídos.
-  O botão de avanço manual dá lugar ao botão **Processos**.
+  O botão de avanço manual dá lugar ao botão **Roteiro**.
 - **Desfazer:** um registro feito por engano pode ser desfeito, com justificativa, e os materiais
   voltam ao estoque. Não dá para tirar do item um processo que já tem registros.
 - **Quem pode:**
