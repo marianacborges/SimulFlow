@@ -3,7 +3,7 @@ import { html, raw, ic, campo, seletor, modal, botao, badge, toast, confirmar } 
 import { config } from '../core/config.js';
 import { formCamposExtras, opcoesUsuarios, abrirHistorico, rotuloCiclo } from './comuns.js';
 import { percentual, itemAtrasado, observacaoObrigatoria, temRoteiro, resolverMaterial, LIMITE_MATERIAIS_ITEM } from '../data/regras.js';
-import { numero, uid } from '../core/util.js';
+import { numero, uid, normalizar } from '../core/util.js';
 
 export function badgeLaudo(item) {
   const s = item.laudo?.status;
@@ -21,7 +21,7 @@ const OPCOES_INSPECAO = [{ v: 'nao', t: 'Não exige inspeção' }, { v: 'sim', t
 function linhaProcesso(etapas, p = {}) {
   const id = p.id || uid('pr-');
   return html`<div class="roteiro-linha proc-linha" data-proc="${id}"><input type="hidden" name="proc_id[]" value="${id}">
-    <input name="proc_nome[]" placeholder="Processo (ex.: Soldar ponteira)" aria-label="Nome do processo" value="${p.nome || ''}">
+    <input name="proc_nome[]" placeholder="Processo" aria-label="Nome do processo" value="${p.nome || ''}">
     ${seletor('proc_etapa[]', [{ v: '', t: 'Etapa…' }, ...etapas.map(e => ({ v: e.id, t: e.nome }))], p.etapaId || '', 'aria-label="Etapa do processo" data-etapa')}
     <input name="proc_qtd[]" type="number" min="0" step="any" placeholder="Qtd. (opcional)" aria-label="Quantidade por peça (opcional)" value="${p.quantidade ?? ''}">
     <input name="proc_un[]" placeholder="Unidade" aria-label="Unidade" value="${p.unidade || ''}">
@@ -30,7 +30,7 @@ function linhaProcesso(etapas, p = {}) {
 }
 
 function opcoesProcesso(processos, atual) {
-  return [{ v: '', t: 'Sai quando a peça fica pronta' }, ...processos.map(p => ({ v: p.id, t: 'Usado em: ' + (p.nome || 'processo sem nome') }))]
+  return [{ v: '', t: 'Sai com a peça pronta' }, ...processos.map(p => ({ v: p.id, t: 'Usado em: ' + (p.nome || 'processo sem nome') }))]
     .map(o => `<option value="${o.v}"${o.v === (atual || '') ? ' selected' : ''}>${String(o.t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]))}</option>`).join('');
 }
 
@@ -42,7 +42,7 @@ function situacaoMaterial(nome, materiais) {
 
 function linhaMaterialItem(processos, materiais, m = {}) {
   return html`<div class="roteiro-linha mat-linha"><input type="hidden" name="mat_id[]" value="${m.id || ''}">
-    <div class="mat-nome"><input name="mat_nome[]" list="materiais-almox" placeholder="Material (ex.: Ponteira)" aria-label="Material" value="${m.nome || ''}">${situacaoMaterial(m.nome, materiais)}</div>
+    <div class="mat-nome"><input name="mat_nome[]" placeholder="Material" aria-label="Material" autocomplete="off" role="combobox" aria-autocomplete="list" aria-expanded="false" value="${m.nome || ''}">${situacaoMaterial(m.nome, materiais)}</div>
     <input name="mat_qtd[]" type="number" min="0" step="any" placeholder="Qtd. por peça" aria-label="Quantidade por peça" value="${m.qtdPorPeca ?? ''}">
     <input name="mat_un[]" placeholder="Unidade" aria-label="Unidade" value="${m.unidade || ''}">
     <select name="mat_proc[]" aria-label="Processo em que o material é gasto" data-mat-proc>${raw(opcoesProcesso(processos, m.processoId))}</select>
@@ -56,7 +56,6 @@ function secaoRoteiroForm(item, etapas, materiais) {
     <div class="roteiro-form-titulo"><h3>Materiais (por peça)</h3><span class="help">Até ${LIMITE_MATERIAIS_ITEM}. Nome livre: se o material não estiver cadastrado no Almoxarifado, fica sinalizado.</span></div>
     <div data-materiais>${linhasMat.map(m => linhaMaterialItem(processos, materiais, m))}</div>
     <button type="button" class="btn outline sm" data-mais-material>${ic('plus')}<span>Adicionar material</span></button>
-    <datalist id="materiais-almox">${materiais.map(m => html`<option value="${m.nome}">${m.codigo} · ${numero(m.estoque, 3)} ${m.unidade}</option>`)}</datalist>
     <div class="roteiro-form-titulo"><h3>Processos</h3><span class="help">O que precisa ser feito em cada peça. A quantidade é opcional (ex.: 15 lastros). Com processos, a quantidade prevista do item é o número de peças e o avanço é calculado pelas peças prontas.</span></div>
     <div data-processos>${processos.map(p => linhaProcesso(etapas, p))}</div>
     <button type="button" class="btn outline sm" data-mais-processo>${ic('plus')}<span>Adicionar processo</span></button></div>`;
@@ -77,14 +76,63 @@ function ligarRoteiroForm(form, materiais, etapasAtuais) {
     b.closest('.roteiro-linha').remove();
     atualizarProcessos(); limitar();
   });
+  // Sugestões do Almoxarifado enquanto digita (nome ou código, sem acento); sem resultado: "Adicionar material".
+  const marcarSituacao = input => {
+    const caixa = input.closest('.mat-nome');
+    caixa.querySelector('.mat-situacao')?.remove();
+    caixa.insertAdjacentHTML('beforeend', String(situacaoMaterial(input.value, materiais)));
+  };
+  const fecharSugestoes = input => { input.closest('.mat-nome')?.querySelector('.sugestoes')?.remove(); input.setAttribute('aria-expanded', 'false'); };
+  const escolher = (input, m) => {
+    if (m) {
+      input.value = m.nome;
+      const un = input.closest('.mat-linha').querySelector('[name="mat_un[]"]');
+      if (un && !un.value.trim()) un.value = m.unidade;
+    }
+    fecharSugestoes(input);
+    marcarSituacao(input);
+    input.closest('.mat-linha').querySelector('[name="mat_qtd[]"]')?.focus();
+  };
+  const mostrarSugestoes = input => {
+    fecharSugestoes(input);
+    const termo = normalizar(input.value).trim();
+    if (!termo) return;
+    const achados = materiais.filter(m => normalizar(m.nome).includes(termo) || normalizar(m.codigo).includes(termo)).slice(0, 8);
+    if (achados.length === 1 && normalizar(achados[0].nome) === termo) return;
+    const lista = document.createElement('div');
+    lista.className = 'sugestoes';
+    lista.setAttribute('role', 'listbox');
+    lista.innerHTML = achados.length
+      ? achados.map((m, k) => String(html`<button type="button" role="option" class="sugestao" data-sugestao="${k}"><strong>${m.nome}</strong><span>${m.codigo} · ${numero(m.estoque, 3)} ${m.unidade} em estoque</span></button>`)).join('')
+      : String(html`<button type="button" role="option" class="sugestao nova" data-sugestao="nova">${ic('plus', 14)}<strong>Adicionar material “${input.value.trim()}”</strong><span>Não está no Almoxarifado: entra como material não cadastrado</span></button>`);
+    lista.addEventListener('mousedown', e => e.preventDefault());
+    lista.addEventListener('click', e => { const b = e.target.closest('[data-sugestao]'); if (b) escolher(input, b.dataset.sugestao === 'nova' ? null : achados[Number(b.dataset.sugestao)]); });
+    input.closest('.mat-nome').appendChild(lista);
+    input.setAttribute('aria-expanded', 'true');
+  };
   form.addEventListener('input', e => {
     if (e.target.name === 'proc_nome[]') atualizarProcessos();
-    if (e.target.name === 'mat_nome[]') {
-      const caixa = e.target.closest('.mat-nome');
-      caixa.querySelector('.mat-situacao')?.remove();
-      caixa.insertAdjacentHTML('beforeend', String(situacaoMaterial(e.target.value, materiais)));
-    }
+    if (e.target.name === 'mat_nome[]') { marcarSituacao(e.target); mostrarSugestoes(e.target); }
   });
+  form.addEventListener('keydown', e => {
+    if (e.target.name !== 'mat_nome[]') return;
+    const lista = e.target.closest('.mat-nome').querySelector('.sugestoes');
+    if (!lista) return;
+    const botoes = [...lista.querySelectorAll('.sugestao')];
+    const atual = botoes.findIndex(b => b.classList.contains('ativa'));
+    if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+      e.preventDefault();
+      const prox = (atual + (e.key === 'ArrowDown' ? 1 : -1) + botoes.length) % botoes.length;
+      botoes.forEach((b, k) => b.classList.toggle('ativa', k === prox));
+    } else if (e.key === 'Enter') {
+      e.preventDefault();
+      (botoes[atual] || botoes[0])?.click();
+    } else if (e.key === 'Escape') {
+      e.preventDefault(); e.stopPropagation();
+      fecharSugestoes(e.target);
+    }
+  }, true);
+  form.addEventListener('focusout', e => { if (e.target.name === 'mat_nome[]') setTimeout(() => fecharSugestoes(e.target), 120); });
   limitar();
   return { trocarEtapas: etapas => caixaProc.querySelectorAll('[data-etapa]').forEach(sel => { const v = sel.value; sel.innerHTML = [{ v: '', t: 'Etapa…' }, ...etapas.map(x => ({ v: x.id, t: x.nome }))].map(o => `<option value="${o.v}"${o.v === v ? ' selected' : ''}>${o.t}</option>`).join(''); }) };
 }
