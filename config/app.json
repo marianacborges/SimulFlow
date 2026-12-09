@@ -40,6 +40,10 @@
     "url": "https://script.google.com/macros/s/AKfycby0FPz-lqgCbN6HyB9AP7lbR8otlZ__e1qn34t7v4r2IbP5LMS_NB3V58rIiKfA6cOY/exec",
     "token": "sfc_a710dc79b9424322850794d029427ba7e6f642d1bb164346a7da1f8cfd1eed20"
   },
+  "planilhaPresenca": {
+    "url": "https://script.google.com/macros/s/AKfycbxsepsB2fwM77YoGBpNa_Yf5Gp_1ohnrh_kmcSxsF8YGDW3YwbN7gONR9tCHqAocFc3pA/exec",
+    "token": "sf_502316d8809b477abe78717bad51c802d78a570de2f34847894723da93b3d9e8"
+  },
   "nuvem": {
     "url": "https://wmxaodbjweghnjghbzpw.supabase.co",
     "chave": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6IndteGFvZGJqd2VnaG5qZ2hienB3Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTY2NjgwNjgsImV4cCI6MjExMjI0NDA2OH0.I_d0Y4SADO-ad35PPIamMvf5vQgvecU_0yxRbbzUn-w",

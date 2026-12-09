@@ -6,6 +6,7 @@ import { conexao, salvarConexao, limparConexao, testarConexao, chamar } from './
 import { aoPoderInstalar, instalarApp } from '../core/instalar.js';
 import { montarLeitor } from './leitor.js';
 import { logoAcesso } from '../core/logo.js';
+import { carregarConfig } from '../core/config.js';
 
 const raiz = document.getElementById('leitura');
 
@@ -65,5 +66,7 @@ async function iniciar() {
   }
 }
 
+// A conexão embutida no site (config/app.json › planilhaPresenca) vale quando o celular não tem uma própria.
+await carregarConfig().catch(() => {});
 await lerLinkDeConfiguracao();
 iniciar();

@@ -34,8 +34,8 @@ A Web NFC só funciona em HTTPS, e o GitHub Pages já entrega HTTPS.
 O arquivo `.nojekyll` na raiz faz o GitHub publicar os arquivos como estão.
 
 > **Atenção:** no plano gratuito do GitHub, o Pages exige repositório **público**. Todo o código e
-> o `config/app.json` ficam visíveis. Não há senhas nem tokens nos arquivos: as senhas ficam no
-> navegador de cada usuário e os tokens, na planilha Google.
+> o `config/app.json` ficam visíveis. Não há senhas nos arquivos. Os tokens ficam na planilha
+> Google, com uma exceção: o token da conexão do site (seção 5) fica no `config/app.json`.
 
 ## 2. Criar a planilha e o script
 
@@ -97,6 +97,23 @@ Na planilha: **SimulFlow › 3. Gerar token de acesso…** O token aparece uma �
    - presentes por função;
    - quem ainda não passou o cartão;
    - leituras após o fechamento.
+
+
+### Conexão do site (todos os aparelhos)
+
+Para que todos os aparelhos abram a Presença já conectados, sem colar URL e token em cada um, a
+conexão fica em `config/app.json`:
+
+```json
+"planilhaPresenca": { "url": "https://script.google.com/macros/s/…/exec", "token": "sf_…" }
+```
+
+- Use um token **planejamento**: o leitor não mostra a planilha do dia.
+- Em **Presença › Conexão** aparece "Conexão do site: vale para todos os aparelhos", sem o botão
+  de desconectar. Um aparelho que salvou outra conexão continua usando a dele.
+- O `leitura.html` também abre direto no leitor.
+- O token fica visível no código público. Se vazar, mude **Ativo** para **Não** na aba Acessos,
+  gere outro e troque no `config/app.json`.
 
 ## 5.1 E-mail diário com o resumo
 

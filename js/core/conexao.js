@@ -1,10 +1,23 @@
-// Conexão deste aparelho com a planilha Google da Presença (URL do app da Web do Apps Script + token).
-// Fica no localStorage do aparelho; o token define o perfil: leitor, planejamento ou admin.
+// Conexão com a planilha Google da Presença (URL do app da Web do Apps Script + token).
+// A do aparelho fica no localStorage; sem ela, vale a embutida no site (config/app.json › planilhaPresenca),
+// para todo aparelho já abrir a Presença conectado. O token define o perfil: leitor, planejamento ou admin.
+import { config } from './config.js';
 
 const CHAVE = 'simulflow.presenca.conexao';
 
-export function conexao() {
+export function conexaoLocal() {
   try { return JSON.parse(localStorage.getItem(CHAVE) || 'null'); } catch { return null; }
+}
+
+/** Conexão embutida no site (mesma para todos os aparelhos). */
+export function conexaoEmbutida() {
+  const p = config.app?.planilhaPresenca;
+  return p?.url && p?.token ? { url: p.url, token: p.token, perfil: p.perfil || 'planejamento', nome: 'Site', embutida: true } : null;
+}
+
+/** Conexão em uso: a deste aparelho ou, se não houver, a do site. */
+export function conexao() {
+  return conexaoLocal() || conexaoEmbutida();
 }
 
 export function salvarConexao(c) {

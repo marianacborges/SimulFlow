@@ -277,7 +277,8 @@ function viewConexao(ctx) {
   return html`${cabecalho('Conexão com a planilha', '')}
     ${con ? html`<div class="panel" style="margin-bottom:16px"><div class="title-row"><h2>Conectado como ${con.nome}</h2>${badge(con.perfil, con.perfil === 'admin' ? 'blue' : con.perfil === 'leitor' ? 'neutral' : 'green')}</div>
       <p class="muted small" style="margin:6px 0 12px;word-break:break-all">${con.url}</p>
-      <div class="toolbar">${botao('Testar de novo', { acao: 'testar-conexao', v: 'outline', icone: 'check' })}${botao('Desconectar este aparelho', { acao: 'desconectar', v: 'outline', icone: 'x' })}</div></div>` : ''}
+      ${con.embutida ? html`<p class="muted small" style="margin:6px 0 10px">Conexão do site: vale para todos os aparelhos. Para usar outro acesso só neste aparelho (ex.: admin), conecte abaixo.</p>` : ''}
+      <div class="toolbar">${botao('Testar de novo', { acao: 'testar-conexao', v: 'outline', icone: 'check' })}${con.embutida ? '' : botao('Desconectar este aparelho', { acao: 'desconectar', v: 'outline', icone: 'x' })}</div></div>` : ''}
     <form class="panel" data-form-conexao><h2>${con ? 'Trocar conexão' : 'Configurar conexão'}</h2>
       <div class="form-grid" style="margin-top:12px">${campo('URL do app da Web', html`<input name="url" required placeholder="https://script.google.com/macros/s/…/exec" value="${con?.url || ''}">`, { obrig: true, full: true })}
         ${campo('Token de acesso', html`<input name="token" required autocomplete="off" placeholder="sf_…">`, { obrig: true, full: true, ajuda: 'Gerado na planilha (menu SimulFlow › Gerar token de acesso) ou por um admin aqui embaixo.' })}</div>
@@ -439,7 +440,7 @@ export default {
           toast(`Conectado como ${c.nome} (${c.perfil})`);
           ctx.navegar(c.perfil === 'leitor' ? '#/presenca/leitura' : '#/presenca/planilha');
         },
-        'testar-conexao': async () => { const c = conexao(); const n = await testarConexao(c.url, c.token); salvarConexao(n); toast(`Conexão OK: ${n.nome} (${n.perfil})`); ctx.rerender(); },
+        'testar-conexao': async () => { const c = conexao(); const n = await testarConexao(c.url, c.token); if (!c.embutida) salvarConexao(n); toast(`Conexão OK: ${n.nome} (${n.perfil})`); ctx.rerender(); },
         desconectar: async () => {
           if (!(await confirmar('Desconectar este aparelho?', 'O token será apagado deste navegador. Ele continua válido na planilha até ser revogado.'))) return;
           limparConexao(); limparCache(); desmontarLeitor(); ctx.rerender();
