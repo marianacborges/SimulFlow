@@ -383,7 +383,7 @@ function ligarBuscaGeral() {
       for (const f of store.filtrar('fas', f => combinaTexto(q, [f.numero, f.titulo, f.responsavelNome, f.setorOrigem, f.setorDestino, statusExibidoFA(f), obra(f.obraId)?.nome])).slice(0, 4)) res.push(html`<a href="#/pcp/fa/${f.id}"><strong>${f.numero}</strong> · ${f.titulo}<span class="subline">${f.setorOrigem} → ${f.setorDestino} · ${statusExibidoFA(f)}</span></a>`);
     }
     if (pode(u, 'projetos')) {
-      for (const i of store.filtrar('itens', i => combinaTexto(q, [i.codigo, i.serie, i.descricao, i.opNumero, obra(i.obraId)?.nome])).slice(0, 4)) res.push(html`<a href="#/projetos/obra/${i.obraId}?item=${i.id}"><strong>${i.codigo}</strong> · ${i.descricao || 'Item'}<span class="subline">${obra(i.obraId)?.nome || ''}${i.serie ? ' · ' + i.serie : ''}</span></a>`);
+      for (const i of store.filtrar('itens', i => combinaTexto(q, [i.codigo, i.serie, i.descricao, i.opNumero, obra(i.obraId)?.nome])).slice(0, 4)) res.push(html`<a href="#/projetos/item/${i.id}"><strong>${i.codigo}</strong> · ${i.descricao || 'Item'}<span class="subline">${obra(i.obraId)?.nome || ''}${i.serie ? ' · ' + i.serie : ''}</span></a>`);
     }
     caixa.innerHTML = res.length ? res.map(String).join('') : '<div class="empty">Nenhum resultado</div>';
     caixa.hidden = false;

@@ -35,7 +35,7 @@ arame diminui 0,5 kg.
 ## Página do roteiro
 
 Cada item tem a sua página: **Projetos/Obras › projeto › clique no código do item** (ou no botão
-**Roteiro**). Ela mostra:
+**Roteiro**). A busca do topo também abre essa página ao clicar num item. Ela mostra:
 - os cartões: peças prontas, processos concluídos, aguardando inspeção e materiais sem cadastro;
 - a grade peças × processos, onde dá para registrar direto;
 - a tabela de materiais;
