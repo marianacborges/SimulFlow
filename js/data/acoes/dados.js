@@ -19,9 +19,9 @@ function manterUsuarios(store, novos) {
 
 /** Substitui os dados de negócio pela demonstração (usuários e auditoria são mantidos). */
 export function restaurarDemonstracao(store, u) {
-  autorizar(store, u, ehHost(u), 'restaurar demonstração', {}, 'Ação exclusiva do host');
+  autorizar(store, u, ehHost(u), 'restaurar dados de exemplo', {}, 'Ação exclusiva do host');
   store.substituir(manterUsuarios(store, dadosDemonstracao()));
-  store.transacao(() => auditar(store, u, { acao: 'Dados de demonstração restaurados', entidade: 'sistema' }));
+  store.transacao(() => auditar(store, u, { acao: 'Dados de exemplo restaurados', entidade: 'sistema' }));
 }
 
 /**
@@ -43,7 +43,7 @@ export function atualizarDemonstracaoSePreciso(store) {
   if (store.config.geracao) estado.config.geracao = store.config.geracao; else delete estado.config.geracao;
   const vistos = new Set();
   estado.auditoria = estado.auditoria.filter(r => !vistos.has(r.id) && vistos.add(r.id));
-  estado.auditoria.push({ id: 'au-demo-v' + VERSAO_DEMO, em: new Date().toISOString(), atorId: null, ator: 'Sistema', acao: 'Demonstração atualizada (mais OPs, FAs e materiais)', entidade: 'sistema', entidadeId: null, obraId: null, antes: null, depois: null, nota: 'Só dados de demonstração foram substituídos', turno: '', criadoEm: new Date().toISOString() });
+  estado.auditoria.push({ id: 'au-demo-v' + VERSAO_DEMO, em: new Date().toISOString(), atorId: null, ator: 'Sistema', acao: 'Dados de exemplo atualizados (mais OPs, FAs e materiais)', entidade: 'sistema', entidadeId: null, obraId: null, antes: null, depois: null, nota: 'Só dados de demonstração foram substituídos', turno: '', criadoEm: new Date().toISOString() });
   store.substituir(estado);
   return true;
 }

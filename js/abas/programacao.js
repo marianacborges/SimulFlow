@@ -55,7 +55,7 @@ function viewGeral(ctx) {
     <div class="table-wrap"><div class="table-scroll"><table><thead><tr><th>Obra / cliente</th><th>Atingimento / meta</th><th>Em atraso</th><th>Bloqueados</th><th>Gargalos</th><th></th></tr></thead><tbody>
       ${obras.sort((a, b) => resumos[b.id].risco - resumos[a.id].risco).map(o => {
         const r = resumos[o.id];
-        return html`<tr><td><a class="code" href="#/programacao/obra/${o.id}">${o.nome}</a><span class="subline">${o.cliente} · ${o.contrato}</span>${o.demo ? badge('Demonstração', 'neutral') : ''}</td>
+        return html`<tr><td><a class="code" href="#/programacao/obra/${o.id}">${o.nome}</a><span class="subline">${o.cliente} · ${o.contrato}</span></td>
           <td>${progresso(r.valor, `Meta ${r.ciclo ? numero(r.ciclo.meta) + '%' : '—'}${r.ciclo ? ' · ' + data(r.ciclo.fim) : ' · Sem ciclo'}`)}</td>
           <td class="${r.atrasados.length ? 'amber' : ''}">${r.atrasados.length}</td><td class="${r.bloqueados.length ? 'red' : ''}">${r.bloqueados.length}</td><td>${r.gargalos.length}</td>
           <td><div class="row-actions"><a class="btn ghost icon" href="#/programacao/obra/${o.id}" title="Abrir obra" aria-label="Abrir ${o.nome}">›</a>

@@ -73,7 +73,7 @@ function viewLista(ctx) {
       ${alternar('lista.ocultos', f.ocultos, 'Mostrar ocultos')}${alternar('lista.arquivados', f.arquivados, 'Arquivados')}<span class="filter-count">${obras.length} registros</span></div>
     <div class="cards-grid">${obras.map(o => {
       const r = resumoObra(store, o);
-      return html`<article class="work-card"><div class="title-row"><div class="toolbar">${badge(o.status)}${o.demo ? badge('Demonstração', 'neutral') : ''}${o.oculto ? badge('Oculto') : ''}${o.arquivado ? badge('Arquivado') : ''}</div></div>
+      return html`<article class="work-card"><div class="title-row"><div class="toolbar">${badge(o.status)}${o.oculto ? badge('Oculto') : ''}${o.arquivado ? badge('Arquivado') : ''}</div></div>
         <h2>${o.nome}</h2><p>${o.cliente} · ${o.contrato}</p>${o.parentId ? html`<p>Sub-projeto de ${store.obter('obras', o.parentId)?.nome}</p>` : ''}<p>Responsável: ${o.responsavel}</p>
         <div class="card-meta"><span>${r.pedidos} pedidos · ${r.itens} itens</span><strong>${Math.round(r.avanco)}%</strong></div>${progresso(r.avanco)}
         <div class="card-actions"><a class="btn primario sm" href="#/projetos/obra/${o.id}">Abrir projeto</a>

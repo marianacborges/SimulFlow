@@ -39,7 +39,7 @@ export function dadosDemonstracao(dia = hoje()) {
     { id: 'c-vasos', obraId: 'o-vasos', inicio: D(-7), fim: D(14), meta: 85, status: 'em andamento', justificativa: '', ...base },
   ];
 
-  const laudoOk = { status: 'Aprovado', nota: 'Conforme especificação (demonstração)', por: 'Dados de exemplo', porId: null, em: horasAtras(20) };
+  const laudoOk = { status: 'Aprovado', nota: 'Conforme especificação', por: 'Dados de exemplo', porId: null, em: horasAtras(20) };
   const item = (id, codigo, obraId, extra) => ({
     id, codigo, obraId, subprojetoId: null, pedidoId: null, cicloId: null, etapaId: null, responsavelId: null, serie: '', opNumero: '',
     descricao: '', unidade: 'peça', previsto: 10, realizado: 0, prazo: '', laudo: null, consumo: [], arquivado: false, campos: {}, ...base, ...extra,
@@ -74,9 +74,9 @@ export function dadosDemonstracao(dia = hoje()) {
   ];
 
   const efetivo = [
-    { id: 'f-1', obraId: 'o-torpedo', etapaId: 'e-solda', dia, turno: 'manhã', previstos: 10, disponiveis: 8, nota: 'Dados de demonstração', atorId: null, ...base },
-    { id: 'f-2', obraId: 'o-torpedo', etapaId: 'e-montagem', dia, turno: 'manhã', previstos: 6, disponiveis: 6, nota: 'Dados de demonstração', atorId: null, ...base },
-    { id: 'f-3', obraId: 'o-vasos', etapaId: 'e-usinagem', dia, turno: 'manhã', previstos: 5, disponiveis: 4, nota: 'Dados de demonstração', atorId: null, ...base },
+    { id: 'f-1', obraId: 'o-torpedo', etapaId: 'e-solda', dia, turno: 'manhã', previstos: 10, disponiveis: 8, nota: 'Dados de exemplo', atorId: null, ...base },
+    { id: 'f-2', obraId: 'o-torpedo', etapaId: 'e-montagem', dia, turno: 'manhã', previstos: 6, disponiveis: 6, nota: 'Dados de exemplo', atorId: null, ...base },
+    { id: 'f-3', obraId: 'o-vasos', etapaId: 'e-usinagem', dia, turno: 'manhã', previstos: 5, disponiveis: 4, nota: 'Dados de exemplo', atorId: null, ...base },
   ];
 
   const op = (n, faFicha, produto, obraId, planejado, produzido, setor, responsavel, ini, prazo, status) => ({
@@ -170,9 +170,9 @@ export function dadosDemonstracao(dia = hoje()) {
     alertaItem(1, 'en-1', 'i-t24', 'T-24', 'Item T-24 bloqueado: inspeção DEMO-LD-1231 solicitada', 'Normal', 30),
     alertaItem(2, 'en-5', 'i-t28', 'T-28', `Retrabalho necessário: item T-28, inspeção DEMO-LD-1235. ${reprova}`, 'Alta', 15),
   );
-  const auditoriaEnsaios = ensaios.map(e => ({ id: 'au-' + e.id, em: horasAtras(15), atorId: null, ator: 'Dados de exemplo', acao: 'Demonstração', entidade: 'ensaio', entidadeId: e.id, obraId: e.obraId, antes: null, depois: { status: e.status }, nota: 'Registro fictício', turno: '', criadoEm: horasAtras(15) }));
+  const auditoriaEnsaios = ensaios.map(e => ({ id: 'au-' + e.id, em: horasAtras(15), atorId: null, ator: 'Dados de exemplo', acao: 'Dados de exemplo', entidade: 'ensaio', entidadeId: e.id, obraId: e.obraId, antes: null, depois: { status: e.status }, nota: 'Registro fictício', turno: '', criadoEm: horasAtras(15) }));
 
-  const auditoria = [...auditoriaEnsaios, { id: 'au-demo', em: new Date().toISOString(), atorId: null, ator: 'Dados de exemplo', acao: 'Demonstração carregada', entidade: 'sistema', entidadeId: null, obraId: null, antes: null, depois: null, nota: 'Registros fictícios para teste', turno: '', criadoEm: new Date().toISOString() }];
+  const auditoria = [...auditoriaEnsaios, { id: 'au-demo', em: new Date().toISOString(), atorId: null, ator: 'Dados de exemplo', acao: 'Dados de exemplo carregados', entidade: 'sistema', entidadeId: null, obraId: null, antes: null, depois: null, nota: 'Registros fictícios para teste', turno: '', criadoEm: new Date().toISOString() }];
 
   return {
     obras, pedidos, etapas, atribuicoes: [], ciclos, itens, ops, fas, materiais, eventos, auditoria, tiposEnsaio, ensaios, extras: [], efetivo,
