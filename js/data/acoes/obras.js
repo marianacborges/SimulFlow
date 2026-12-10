@@ -1,5 +1,6 @@
 // Projetos/Obras, sub-projetos, pedidos (contrato aditivado), ocultar e arquivar em cascata.
 import { exigir, exigirTexto, exigirData, auditar, autorizar, camposDoForm } from './base.js';
+import { garantirEtapaFinal } from './etapas.js';
 import { regrasAcesso, ehHost } from '../../core/permissoes.js';
 import { config } from '../../core/config.js';
 import { ramo } from '../regras.js';
@@ -33,7 +34,10 @@ export function salvarObra(store, u, dados) {
     exigir(!store.achar('obras', o => o.contrato.toLowerCase() === valores.contrato.toLowerCase() && o.id !== dados.id), 'Contrato já cadastrado');
     let reg;
     if (anterior) reg = store.atualizar('obras', anterior.id, valores);
-    else reg = store.inserir('obras', { ...valores, parentId, temSubprojetos: false, escopoEtapas: 'obra', oculto: false, arquivado: false });
+    else {
+      reg = store.inserir('obras', { ...valores, parentId, temSubprojetos: false, escopoEtapas: 'obra', oculto: false, arquivado: false });
+      if (!parentId) garantirEtapaFinal(store, reg.id);
+    }
     auditar(store, u, { acao: anterior ? 'Edição' : 'Cadastro', entidade: 'obra', entidadeId: reg.id, obraId: reg.id, antes: anterior, depois: reg });
     return reg;
   });

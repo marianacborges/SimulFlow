@@ -3,6 +3,13 @@ import { hoje, diasEntre, limitar, combinaTexto } from '../core/util.js';
 
 // ---------------- Itens / Programação ----------------
 
+/** Toda obra termina na etapa fixa "Concluído": o item vai para ela quando fica 100% pronto. */
+export const NOME_ETAPA_FINAL = 'Concluído';
+export const ORDEM_ETAPA_FINAL = 9999;
+/** Id fixo da etapa final da obra: todos os aparelhos criam o mesmo registro (sem duplicar na sincronização). */
+export const idEtapaFinal = obraId => 'fim-' + obraId;
+export const ehEtapaFinal = etapa => !!etapa?.final;
+
 export const STATUS_ITEM = ['não iniciado', 'em andamento', 'em atraso', 'concluído', 'bloqueado'];
 export const STATUS_ENSAIO = ['solicitado', 'em execução', 'aguardando NII', 'aguardando NIII', 'aprovado', 'reprovado', 'cancelado'];
 export const STATUS_ENSAIO_ABERTO = ['solicitado', 'em execução', 'aguardando NII', 'aguardando NIII'];

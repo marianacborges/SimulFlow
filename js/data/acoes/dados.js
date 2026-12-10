@@ -4,6 +4,7 @@ import { ehHost } from '../../core/permissoes.js';
 import { COLECOES, configPadrao, validarBackup } from '../store.js';
 import { dadosDemonstracao, VERSAO_DEMO } from '../demo.js';
 import { uid } from '../../core/util.js';
+import { garantirEtapasFinais } from './etapas.js';
 
 function manterUsuarios(store, novos) {
   const estado = { config: { ...configPadrao(), ...(novos.config || {}) } };
@@ -21,6 +22,7 @@ function manterUsuarios(store, novos) {
 export function restaurarDemonstracao(store, u) {
   autorizar(store, u, ehHost(u), 'restaurar dados de exemplo', {}, 'Ação exclusiva do host');
   store.substituir(manterUsuarios(store, dadosDemonstracao()));
+  garantirEtapasFinais(store);
   store.transacao(() => auditar(store, u, { acao: 'Dados de exemplo restaurados', entidade: 'sistema' }));
 }
 
@@ -43,7 +45,7 @@ export function atualizarDemonstracaoSePreciso(store) {
   if (store.config.geracao) estado.config.geracao = store.config.geracao; else delete estado.config.geracao;
   const vistos = new Set();
   estado.auditoria = estado.auditoria.filter(r => !vistos.has(r.id) && vistos.add(r.id));
-  estado.auditoria.push({ id: 'au-demo-v' + VERSAO_DEMO, em: new Date().toISOString(), atorId: null, ator: 'Sistema', acao: 'Dados de exemplo atualizados (mais OPs, FAs e materiais)', entidade: 'sistema', entidadeId: null, obraId: null, antes: null, depois: null, nota: 'Só dados de demonstração foram substituídos', turno: '', criadoEm: new Date().toISOString() });
+  estado.auditoria.push({ id: 'au-demo-v' + VERSAO_DEMO, em: new Date().toISOString(), atorId: null, ator: 'Sistema', acao: 'Dados de exemplo atualizados (mais OPs, FAs e materiais)', entidade: 'sistema', entidadeId: null, obraId: null, antes: null, depois: null, nota: 'Só dados de exemplo foram substituídos', turno: '', criadoEm: new Date().toISOString() });
   store.substituir(estado);
   return true;
 }
@@ -61,4 +63,5 @@ export function importarBackup(store, u, pacote) {
   validarBackup(pacote);
   store.importar(pacote);
   store.transacao(() => store.definirConfig({ geracao: uid('g-') }));
+  garantirEtapasFinais(store);
 }

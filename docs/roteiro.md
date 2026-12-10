@@ -66,6 +66,13 @@ Cada item tem a sua página: **Projetos/Obras › projeto › clique no código 
   Qualidade aprovar. Se for reprovado, precisa ser refeito, e o novo registro gasta material de novo.
 - **Avanço do item:** é o número de peças prontas, ou seja, peças com todos os processos concluídos.
   O botão de avanço manual dá lugar ao botão **Roteiro**. Itens sem processos também têm o botão **Roteiro**, ao lado de **Avanço**.
+- **Quem fez:** ao concluir um processo, escolhe-se quem fez: um usuário do sistema ou um colaborador da
+  Presença (presentes hoje e os demais cadastrados). Vem marcado quem está logado. A página mostra
+  "feito por" essa pessoa e o detalhe guarda também quem registrou no sistema.
+- **Etapa "Concluído":** toda obra tem essa etapa fixa, sempre a última do quadro da Produção. Quando o
+  item fica 100% pronto (todas as peças prontas, ou o avanço manual no total), ele vai sozinho para
+  "Concluído". Se um registro for desfeito, volta para a etapa em que estava. Ela não pode ser usada
+  como processo, nem renomeada ou mudada de lugar.
 - **Desfazer:** um registro feito por engano pode ser desfeito, com justificativa, e os materiais
   voltam ao estoque. Não dá para tirar do item um processo que já tem registros.
 - **Quem pode:**

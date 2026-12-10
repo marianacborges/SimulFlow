@@ -3,6 +3,7 @@
 // baixa do estoque os materiais daquele processo; materiais sem processo saem quando a peça fica pronta.
 // O avanço do item (quantidade realizada) passa a ser o número de peças prontas.
 import { exigir, exigirTexto, exigirNumero, auditar, notificar, autorizar } from './base.js';
+import { acompanharEtapaFinal } from './etapas.js';
 import { regrasAcesso } from '../../core/permissoes.js';
 import { uid } from '../../core/util.js';
 import { LIMITE_MATERIAIS_ITEM, execucaoAtual, pecaPronta, pecasDoItem, resolverMaterial, rotuloPeca, temRoteiro } from '../regras.js';
@@ -24,6 +25,7 @@ export function normalizarRoteiro(store, item, dados, etapasValidas) {
     const id = String(p.id || '').trim() || uid('pr-');
     exigir(!processos.some(x => x.id === id), 'Processo repetido');
     if (etapaId) exigir(etapasValidas.includes(etapaId), 'A etapa do processo deve ser desta obra');
+    if (etapaId) exigir(!store.obter('etapas', etapaId)?.final, 'A etapa Concluído não pode ser um processo');
     const q = p.quantidade === '' || p.quantidade === null || p.quantidade === undefined ? null : exigirNumero(p.quantidade, `a quantidade de ${nome}`, { min: 0.001 });
     processos.push({ id, nome, etapaId, quantidade: q, unidade: String(p.unidade || '').trim(), exigeInspecao: sim(p.exigeInspecao) });
   }
@@ -57,6 +59,7 @@ export function atualizarRealizado(store, item) {
   let prontas = 0;
   for (let p = 1; p <= pecasDoItem(item); p++) if (pecaPronta(item, execucoes, p)) prontas++;
   if (prontas !== item.realizado) store.atualizar('itens', item.id, { realizado: prontas });
+  acompanharEtapaFinal(store, item.id);
 }
 
 /** Baixa um material (cadastrado: tira do estoque; não cadastrado: só registra, sinalizado). */
@@ -92,7 +95,24 @@ function contexto(store, itemId, processoId) {
  * Operador conclui um processo numa peça. Se o processo tem quantidade (ex.: 15 lastros) e foi feito outro
  * valor (14), os materiais do processo saem na mesma proporção. Com "exige inspeção", aguarda a Qualidade.
  */
-export function concluirProcesso(store, u, { itemId, processoId, peca, quantidade, nota = '' }) {
+/** Quem fez o processo: um usuário do sistema ("u:<id>") ou um colaborador da Presença ("p:<matrícula>|<nome>"). */
+function executorDe(store, u, valor) {
+  const v = String(valor || '').trim();
+  if (!v || v === 'u:' + u.id) return { origem: 'usuario', id: u.id, nome: u.nome };
+  if (v.startsWith('u:')) {
+    const pessoa = store.obter('usuarios', v.slice(2));
+    exigir(pessoa?.ativo, 'Quem fez: usuário não encontrado ou inativo');
+    return { origem: 'usuario', id: pessoa.id, nome: pessoa.nome };
+  }
+  if (v.startsWith('p:')) {
+    const [matricula, ...resto] = v.slice(2).split('|');
+    const nome = exigirTexto(resto.join('|'), 'o nome de quem fez');
+    return { origem: 'presenca', matricula: String(matricula || '').trim(), nome };
+  }
+  throw new Error('Quem fez: escolha um nome da lista');
+}
+
+export function concluirProcesso(store, u, { itemId, processoId, peca, quantidade, nota = '', executor = '' }) {
   const { item, proc, etapa } = contexto(store, itemId, processoId);
   autorizar(store, u, regrasAcesso.executarOperacao(u, etapa), 'processo do roteiro', { entidade: 'item', entidadeId: itemId, obraId: item?.obraId },
     'Somente a Produção (ou o supervisor da etapa) pode registrar processos');
@@ -102,6 +122,7 @@ export function concluirProcesso(store, u, { itemId, processoId, peca, quantidad
     const p = exigirNumero(peca, 'a peça', { min: 1, max: pecasDoItem(item), inteiro: true });
     const atual = execucaoAtual(store.todos('execucoes'), item.id, proc.id, p);
     exigir(!atual || atual.status === 'reprovada', `${proc.nome} já foi registrado na ${rotuloPeca(item, p)}`);
+    const quem = executorDe(store, u, executor);
     let feito = null, fator = 1;
     if (proc.quantidade) {
       feito = exigirNumero(quantidade === '' || quantidade === undefined || quantidade === null ? proc.quantidade : quantidade, 'a quantidade feita', { min: 0.001 });
@@ -111,7 +132,7 @@ export function concluirProcesso(store, u, { itemId, processoId, peca, quantidad
     const status = proc.exigeInspecao ? 'aguardando inspeção' : 'concluída';
     const reg = store.inserir('execucoes', {
       itemId: item.id, obraId: item.obraId, processoId: proc.id, processo: proc.nome, peca: p, quantidade: feito, status, consumo,
-      nota: String(nota || '').trim(), atorId: u.id, ator: u.nome, inspecao: null, estorno: null, refazendo: atual?.id || null,
+      nota: String(nota || '').trim(), atorId: u.id, ator: u.nome, executor: quem, inspecao: null, estorno: null, refazendo: atual?.id || null,
     });
     if (status === 'concluída') {
       const daPeca = baixarMateriaisDaPeca(store, u, item, p);
@@ -120,7 +141,7 @@ export function concluirProcesso(store, u, { itemId, processoId, peca, quantidad
       notificar(store, u, { ref: `${item.codigo} · ${rotuloPeca(item, p)}`, tipo: 'inspeção', descricao: `${proc.nome} concluído na ${rotuloPeca(item, p)} do item ${item.codigo}. Aguardando inspeção da Qualidade.`, origem: 'Produção', destinatarios: ['Qualidade'], obraId: item.obraId, itemId: item.id });
     }
     atualizarRealizado(store, store.obter('itens', item.id));
-    auditar(store, u, { acao: 'Processo concluído', entidade: 'item', entidadeId: item.id, obraId: item.obraId, depois: { processo: proc.nome, peca: p, quantidade: feito, status, consumo: store.obter('execucoes', reg.id).consumo }, nota: String(nota || '').trim() });
+    auditar(store, u, { acao: 'Processo concluído', entidade: 'item', entidadeId: item.id, obraId: item.obraId, depois: { processo: proc.nome, peca: p, quantidade: feito, status, feitoPor: quem.nome, consumo: store.obter('execucoes', reg.id).consumo }, nota: String(nota || '').trim() });
     return store.obter('execucoes', reg.id);
   });
 }

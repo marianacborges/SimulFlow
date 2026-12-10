@@ -1,6 +1,40 @@
 // Etapas/frentes de trabalho (ex.: Soldagem, Montagem, Pintura), cada uma com um responsável.
 import { exigir, exigirTexto, auditar, autorizar, camposDoForm, obraRaiz } from './base.js';
 import { regrasAcesso, ehHost } from '../../core/permissoes.js';
+import { NOME_ETAPA_FINAL, ORDEM_ETAPA_FINAL, idEtapaFinal } from '../regras.js';
+
+/** Cria, se faltar, a etapa final "Concluído" da obra-raiz. Chamar dentro de uma transação. */
+export function garantirEtapaFinal(store, obraId) {
+  const obra = store.obter('obras', obraId);
+  if (!obra || obra.parentId) return null;
+  const id = idEtapaFinal(obraId);
+  return store.obter('etapas', id) || store.inserir('etapas', {
+    id, obraId, nome: NOME_ETAPA_FINAL, area: '', responsavelId: null, responsavelNome: '', campos: {},
+    ordem: ORDEM_ETAPA_FINAL, final: true, arquivado: false, responsavelDesde: new Date().toISOString(), ...(obra.demo ? { demo: true } : {}),
+  });
+}
+
+/** Ao abrir o sistema: obras antigas ganham a etapa "Concluído". Devolve quantas foram criadas. */
+export function garantirEtapasFinais(store) {
+  const faltam = store.filtrar('obras', o => !o.parentId && !store.obter('etapas', idEtapaFinal(o.id)));
+  if (faltam.length) store.transacao(() => faltam.forEach(o => {
+    garantirEtapaFinal(store, o.id);
+    // Só nesta primeira vez: os itens que já estavam 100% prontos vão para "Concluído".
+    store.filtrar('itens', i => i.obraId === o.id && !i.arquivado).forEach(i => acompanharEtapaFinal(store, i.id));
+  }));
+  return faltam.length;
+}
+
+/** O item vai para "Concluído" quando fica 100% pronto e volta para a etapa anterior se deixar de estar. */
+export function acompanharEtapaFinal(store, itemId) {
+  const i = store.obter('itens', itemId);
+  if (!i) return;
+  const fim = store.obter('etapas', idEtapaFinal(i.obraId));
+  if (!fim || fim.arquivado) return;
+  const pronto = Number(i.previsto) > 0 && Number(i.realizado) >= Number(i.previsto);
+  if (pronto && i.etapaId !== fim.id) store.atualizar('itens', i.id, { etapaId: fim.id, etapaAntesDoFim: i.etapaId || null });
+  else if (!pronto && i.etapaId === fim.id && i.etapaAntesDoFim !== undefined) store.atualizar('itens', i.id, { etapaId: i.etapaAntesDoFim || null, etapaAntesDoFim: null });
+}
 
 export function salvarEtapa(store, u, dados) {
   const anterior = dados.id ? store.obter('etapas', dados.id) : null;
@@ -17,7 +51,7 @@ export function salvarEtapa(store, u, dados) {
     const responsavelId = dados.responsavelId || null;
     if (responsavelId) exigir(store.obter('usuarios', responsavelId)?.ativo, 'Responsável deve ser um usuário ativo');
     const valores = {
-      nome: exigirTexto(dados.nome, 'o nome da etapa'),
+      nome: anterior?.final ? NOME_ETAPA_FINAL : exigirTexto(dados.nome, 'o nome da etapa'),
       area: String(dados.area || '').trim(),
       responsavelId,
       responsavelNome: responsavelId ? store.obter('usuarios', responsavelId).nome : String(dados.responsavelNome || '').trim(),
@@ -28,7 +62,7 @@ export function salvarEtapa(store, u, dados) {
       reg = store.atualizar('etapas', anterior.id, valores);
       if ((anterior.responsavelId || null) !== responsavelId) trocarResponsavel(store, reg, anterior.responsavelId, responsavelId);
     } else {
-      const ordem = store.filtrar('etapas', e => e.obraId === obraId).length;
+      const ordem = store.filtrar('etapas', e => e.obraId === obraId && !e.final).length;
       reg = store.inserir('etapas', { ...valores, obraId, ordem, arquivado: false, responsavelDesde: new Date().toISOString() });
       if (responsavelId) store.inserir('atribuicoes', { etapaId: reg.id, responsavelId, inicio: new Date().toISOString(), fim: null });
     }
@@ -67,7 +101,8 @@ export function reordenarEtapa(store, u, { id, delta }) {
   return store.transacao(() => {
     const e = store.obter('etapas', id);
     exigir(e, 'Etapa não encontrada');
-    const irmas = store.filtrar('etapas', x => x.obraId === e.obraId && !x.arquivado).sort((a, b) => a.ordem - b.ordem);
+    exigir(!e.final, 'A etapa Concluído é sempre a última');
+    const irmas = store.filtrar('etapas', x => x.obraId === e.obraId && !x.arquivado && !x.final).sort((a, b) => a.ordem - b.ordem);
     const i = irmas.findIndex(x => x.id === id);
     const j = i + Number(delta);
     if (j < 0 || j >= irmas.length) return;

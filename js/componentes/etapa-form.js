@@ -10,7 +10,7 @@ export function formEtapa(ctx, obraId, etapa = null) {
   modal({
     titulo: etapa ? `Etapa · ${etapa.nome}` : 'Nova etapa', descricao: 'Frente de trabalho com um responsável. Itens são atribuídos às etapas para acompanhamento.',
     corpo: html`<div class="form-grid">
-      ${campo('Nome da etapa', html`<input name="nome" required value="${etapa?.nome || ''}" placeholder="Soldagem, Montagem, Pintura…">`, { obrig: true })}
+      ${campo('Nome da etapa', html`<input name="nome" required value="${etapa?.nome || ''}" placeholder="Soldagem, Montagem, Pintura…" ${etapa?.final ? 'readonly' : ''}>`, { obrig: true, ajuda: etapa?.final ? 'Etapa fixa: é sempre a última, e o item vai para ela quando fica 100% pronto.' : '' })}
       ${campo('Área / UO', html`<input name="area" list="areas-etapa" value="${etapa?.area || 'Produção'}"><datalist id="areas-etapa">${config.app.areas.map(a => html`<option value="${a}">`)}</datalist>`)}
       ${campo('Responsável (usuário)', seletor('responsavelId', opcoesUsuarios(store, { vazio: 'Outro (informar nome)' }), etapa?.responsavelId || ''))}
       ${campo('Nome do responsável', html`<input name="responsavelNome" value="${etapa?.responsavelId ? '' : etapa?.responsavelNome || ''}" placeholder="Ex.: Equipe de soldagem">`)}

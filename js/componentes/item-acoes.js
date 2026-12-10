@@ -21,7 +21,7 @@ const OPCOES_INSPECAO = [{ v: 'nao', t: 'Não exige inspeção' }, { v: 'sim', t
 function linhaProcesso(etapas, p = {}) {
   const id = p.id || uid('pr-');
   return html`<div class="roteiro-linha proc-linha" data-proc="${id}"><input type="hidden" name="proc_id[]" value="${id}">
-    ${seletor('proc_etapa[]', [{ v: '', t: 'Etapa…' }, ...etapas.map(e => ({ v: e.id, t: e.nome }))], p.etapaId || '', 'aria-label="Etapa do processo" data-etapa')}
+    ${seletor('proc_etapa[]', [{ v: '', t: 'Etapa…' }, ...etapas.filter(e => !e.final).map(e => ({ v: e.id, t: e.nome }))], p.etapaId || '', 'aria-label="Etapa do processo" data-etapa')}
     <input name="proc_nome[]" placeholder="Descrição (opcional)" aria-label="Descrição do processo (opcional: sem ela, vale o nome da etapa)" value="${p.nome || ''}">
     <input name="proc_qtd[]" type="number" min="0" step="any" placeholder="Qtd. (opcional)" aria-label="Quantidade por peça (opcional)" value="${p.quantidade ?? ''}">
     <input name="proc_un[]" placeholder="Unidade" aria-label="Unidade" value="${p.unidade || ''}">
@@ -138,7 +138,7 @@ function ligarRoteiroForm(form, materiais, etapasAtuais) {
   }, true);
   form.addEventListener('focusout', e => { if (e.target.name === 'mat_nome[]') setTimeout(() => fecharSugestoes(e.target), 120); });
   limitar();
-  return { trocarEtapas: etapas => caixaProc.querySelectorAll('[data-etapa]').forEach(sel => { const v = sel.value; sel.innerHTML = [{ v: '', t: 'Etapa…' }, ...etapas.map(x => ({ v: x.id, t: x.nome }))].map(o => `<option value="${o.v}"${o.v === v ? ' selected' : ''}>${o.t}</option>`).join(''); }) };
+  return { trocarEtapas: etapas => caixaProc.querySelectorAll('[data-etapa]').forEach(sel => { const v = sel.value; sel.innerHTML = [{ v: '', t: 'Etapa…' }, ...etapas.filter(x => !x.final).map(x => ({ v: x.id, t: x.nome }))].map(o => `<option value="${o.v}"${o.v === v ? ' selected' : ''}>${o.t}</option>`).join(''); }) };
 }
 
 function roteiroDoForm(d) {

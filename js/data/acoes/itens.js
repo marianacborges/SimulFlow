@@ -2,6 +2,7 @@
 import { exigir, exigirTexto, exigirNumero, exigirData, auditar, notificar, autorizar, camposDoForm, obraRaiz } from './base.js';
 import { regrasAcesso } from '../../core/permissoes.js';
 import { normalizarRoteiro, atualizarRealizado } from './roteiro.js';
+import { acompanharEtapaFinal } from './etapas.js';
 import { config } from '../../core/config.js';
 import { itemAtrasado, observacaoObrigatoria, podeConcluir } from '../regras.js';
 
@@ -101,6 +102,7 @@ export function atualizarAvanco(store, u, { id, realizado, turno, nota = '', sem
     else if (observacaoObrigatoria(store.config.politicas.quantidade, novo, i.realizado, atrasado) && !obs) throw new Error('Observação obrigatória para esta atualização');
     const antes = { realizado: i.realizado };
     store.atualizar('itens', id, { realizado: novo });
+    acompanharEtapaFinal(store, id);
     auditar(store, u, { acao: 'Atualização de avanço', entidade: 'item', entidadeId: id, obraId: i.obraId, antes, depois: { realizado: novo, previsto: i.previsto }, nota: obs, turno });
   });
 }

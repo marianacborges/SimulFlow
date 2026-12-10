@@ -37,8 +37,8 @@ function viewQuadro(ctx) {
         <span class="subline">${e ? (e.responsavelNome || 'Sem responsável') + (e.area ? ' · ' + e.area : '') : 'Itens ainda não atribuídos'}</span>
         ${e && e.obraId !== obraId ? html`<span class="subline">${store.obter('obras', e.obraId)?.nome}</span>` : ''}</div>
         ${e && editarEtapas ? html`<div class="toolbar">${botao('', { acao: 'etapa-editar', dados: { id: e.id }, v: 'ghost', tam: 'icon', icone: 'settings', titulo: 'Editar etapa e responsável' })}
-          ${botao('', { acao: 'etapa-ordem', dados: { id: e.id, delta: -1 }, v: 'ghost', tam: 'icon', icone: 'arrowLeft', titulo: 'Mover etapa para a esquerda', desab: i === 0 })}
-          ${botao('', { acao: 'etapa-ordem', dados: { id: e.id, delta: 1 }, v: 'ghost', tam: 'icon', icone: 'arrowRight', titulo: 'Mover etapa para a direita', desab: i === etapas.length - 1 })}</div>` : ''}</div>
+          ${e.final ? '' : html`${botao('', { acao: 'etapa-ordem', dados: { id: e.id, delta: -1 }, v: 'ghost', tam: 'icon', icone: 'arrowLeft', titulo: 'Mover etapa para a esquerda', desab: i === 0 })}
+          ${botao('', { acao: 'etapa-ordem', dados: { id: e.id, delta: 1 }, v: 'ghost', tam: 'icon', icone: 'arrowRight', titulo: 'Mover etapa para a direita', desab: i >= etapas.filter(x => !x.final).length - 1 })}`}</div>` : ''}</div>
       ${doGrupo.map(it => {
         const op = store.achar('ops', o => o.numero === it.opNumero);
         const pct = percentual(it, extras);

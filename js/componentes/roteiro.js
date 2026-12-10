@@ -1,15 +1,53 @@
 // Roteiro do item (por peça): grade peças × processos para o operador registrar o que foi feito
 // (Produção › Fabricação), os materiais do item com a situação no Almoxarifado e a inspeção (Qualidade).
 // Os processos e materiais são cadastrados no formulário do item (Projetos/Obras › Novo item).
-import { html, ic, botao, badge, campo, seletor, modal, toast, vazio, progresso, cabecalho, stat } from '../core/ui.js';
+import { html, raw, ic, botao, badge, campo, seletor, modal, toast, vazio, progresso, cabecalho, stat } from '../core/ui.js';
 import { numero, dataHora, data } from '../core/util.js';
 import { pecasDoItem, rotuloPeca, execucaoAtual, resumoRoteiro, materiaisDoItem, resolverMaterial } from '../data/regras.js';
+import { conexao, chamar } from '../core/conexao.js';
 
 const ICONE = { 'concluída': 'check', 'aguardando inspeção': 'clock', reprovada: 'x', pendente: '' };
 const ROTULO = { 'concluída': 'Concluído', 'aguardando inspeção': 'Aguardando inspeção', reprovada: 'Reprovado: refazer', pendente: 'Pendente' };
 const TOM = { 'concluída': 'green', 'aguardando inspeção': 'amber', reprovada: 'red', pendente: 'neutral' };
 
 const qtd = (n, un) => `${numero(n, 3)} ${un || ''}`.trim();
+/** Quem fez o processo (escolhido ao concluir); registros antigos: quem registrou. */
+const feitoPor = ex => ex?.executor?.nome || ex?.ator || '';
+
+// Colaboradores da Presença para o campo "Quem fez" (planilha do dia, guardada por 2 minutos).
+const presencaCache = { em: 0, presentes: [], outros: [] };
+async function colaboradoresPresenca() {
+  if (!conexao()) return presencaCache;
+  if (Date.now() - presencaCache.em < 120000) return presencaCache;
+  const r = await chamar('hoje', {});
+  const p = r?.planilha || {};
+  const unicos = lista => { const vistos = new Set(); return (lista || []).filter(c => c?.nome && !vistos.has(c.matricula || c.nome) && vistos.add(c.matricula || c.nome)); };
+  presencaCache.presentes = unicos([...(p.presentes || []), ...(p.aposFechamento || [])]);
+  presencaCache.outros = unicos(p.ausentes).filter(c => !presencaCache.presentes.some(x => (x.matricula || x.nome) === (c.matricula || c.nome)));
+  presencaCache.em = Date.now();
+  return presencaCache;
+}
+const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const opcaoColaborador = c => `<option value="${esc('p:' + (c.matricula || '') + '|' + c.nome)}">${esc(c.nome)}${c.funcao ? ' · ' + esc(c.funcao) : ''}${c.matricula ? ' (' + esc(c.matricula) + ')' : ''}</option>`;
+
+/** Campo "Quem fez": usuários do sistema e, se a Presença estiver conectada, os colaboradores do dia. */
+function campoQuemFez(ctx) {
+  const usuarios = ctx.store.filtrar('usuarios', x => x.ativo !== false).sort((a, b) => a.nome.localeCompare(b.nome, 'pt-BR'));
+  const eu = ctx.usuario;
+  const opcoes = `<optgroup label="Usuários do sistema">${usuarios.map(x => `<option value="u:${esc(x.id)}"${x.id === eu.id ? ' selected' : ''}>${esc(x.nome)}${x.id === eu.id ? ' (você)' : ''}</option>`).join('')}</optgroup>`
+    + (conexao() ? '<optgroup label="Presença de hoje" data-presenca><option disabled>Carregando a planilha do dia…</option></optgroup>' : '');
+  return campo('Quem fez', html`<select name="executor" aria-label="Quem fez o processo">${raw(opcoes)}</select>`, { full: true, ajuda: conexao() ? 'Escolha um usuário do sistema ou alguém da Presença de hoje.' : 'Escolha um usuário do sistema. Com a Presença conectada, aparecem também os colaboradores do dia.' });
+}
+function preencherPresenca(form) {
+  const grupo = form.querySelector('optgroup[data-presenca]');
+  if (!grupo) return;
+  colaboradoresPresenca().then(c => {
+    if (!grupo.isConnected) return;
+    grupo.innerHTML = c.presentes.length ? c.presentes.map(opcaoColaborador).join('') : '<option disabled>Ninguém passou o crachá hoje</option>';
+    grupo.label = 'Presentes hoje (Presença)';
+    if (c.outros.length) grupo.insertAdjacentHTML('afterend', `<optgroup label="Outros colaboradores (Presença)">${c.outros.map(opcaoColaborador).join('')}</optgroup>`);
+  }).catch(() => { if (grupo.isConnected) grupo.innerHTML = '<option disabled>Não foi possível carregar a Presença</option>'; });
+}
 
 /** Materiais do item que não estão cadastrados no Almoxarifado (para sinalizar). */
 export function materiaisSemCadastro(item, materiais) {
@@ -28,7 +66,7 @@ export function secaoRoteiroItem(ctx, item, { pagina = false } = {}) {
     linhas.push(html`<tr><th scope="row">${rotuloPeca(item, p)}</th>${item.processos.map(proc => {
       const ex = execucaoAtual(execucoes, item.id, proc.id, p);
       const st = ex?.status || 'pendente';
-      const titulo = `${proc.nome} · ${rotuloPeca(item, p)}: ${ROTULO[st]}${ex ? ` (${ex.ator}, ${dataHora(ex.criadoEm)})` : ''}`;
+      const titulo = `${proc.nome} · ${rotuloPeca(item, p)}: ${ROTULO[st]}${ex ? ` (${feitoPor(ex)}, ${dataHora(ex.criadoEm)})` : ''}`;
       return html`<td><button type="button" class="celula ${TOM[st]}" data-acao="roteiro-celula" data-item="${item.id}" data-proc="${proc.id}" data-peca="${p}" title="${titulo}" aria-label="${titulo}">${ICONE[st] ? ic(ICONE[st], 16) : ''}</button></td>`;
     })}</tr>`);
   }
@@ -49,7 +87,7 @@ export function secaoRoteiroItem(ctx, item, { pagina = false } = {}) {
   const LIMITE_SITUACAO = 10;
   const tabelaSituacao = situacao.length ? html`<div class="table-wrap situacao-pecas"><div class="table-head"><h3>Último registro de cada peça</h3></div><div class="table-scroll"><table><thead><tr><th>Peça</th><th>Último processo</th><th>Situação</th><th>Por</th><th>Quando</th><th>Próximo</th></tr></thead><tbody>
     ${situacao.slice(0, LIMITE_SITUACAO).map(s => { const ex = s.ultimo.ex;
-      return html`<tr><td><strong>${rotuloPeca(item, s.p)}</strong></td><td>${s.ultimo.proc.nome}</td><td>${badge(ROTULO[ex.status] || ex.status, TOM[ex.status])}</td><td>${ex.ator}</td><td>${dataHora(ex.criadoEm)}</td>
+      return html`<tr><td><strong>${rotuloPeca(item, s.p)}</strong></td><td>${s.ultimo.proc.nome}</td><td>${badge(ROTULO[ex.status] || ex.status, TOM[ex.status])}</td><td>${feitoPor(ex)}</td><td>${dataHora(ex.criadoEm)}</td>
         <td>${s.proximo ? s.proximo.proc.nome : badge('Peça pronta', 'green')}</td></tr>`; })}
     </tbody></table></div>${situacao.length > LIMITE_SITUACAO ? html`<div class="table-footer"><span>Mostrando as ${LIMITE_SITUACAO} peças com registro mais recente de ${situacao.length}.</span></div>` : ''}</div>` : '';
   const materiais = materiaisDoItem(item, execucoes, store.todos('materiais'));
@@ -74,7 +112,7 @@ export function aguardandoInspecao(ctx) {
   return html`<section class="section"><div class="section-title"><h2>Processos aguardando inspeção <span class="count-pill">${lista.length}</span></h2></div>
     <div class="table-wrap">${lista.length ? html`<div class="table-scroll"><table><thead><tr><th>Item</th><th>Peça</th><th>Processo</th><th>Registrado por</th><th></th></tr></thead><tbody>
     ${lista.map(e => { const i = store.obter('itens', e.itemId);
-      return html`<tr><td><strong>${i?.codigo || '—'}</strong><span class="subline">${store.obter('obras', i?.obraId)?.nome || ''}</span></td><td>${rotuloPeca(i, e.peca)}</td><td>${e.processo}</td><td>${e.ator}<span class="subline">${dataHora(e.criadoEm)}</span></td>
+      return html`<tr><td><strong>${i?.codigo || '—'}</strong><span class="subline">${store.obter('obras', i?.obraId)?.nome || ''}</span></td><td>${rotuloPeca(i, e.peca)}</td><td>${e.processo}</td><td>${feitoPor(e)}<span class="subline">${dataHora(e.criadoEm)}</span></td>
         <td>${botao('Inspecionar', { acao: 'roteiro-celula', dados: { item: e.itemId, proc: e.processoId, peca: e.peca }, v: 'outline', tam: 'sm', icone: 'shield' })}</td></tr>`; })}
     </tbody></table></div>` : vazio('Nenhum processo aguardando inspeção.')}</div></section>`;
 }
@@ -92,7 +130,7 @@ function previaConsumo(store, item, proc, fator) {
 function detalhes(item, ex) {
   const consumo = (ex.consumo || []).map(c => `${qtd(c.quantidade, c.unidade)} de ${c.nome}${c.semCadastro ? ' (não cadastrado)' : ''}`).join(' · ') || 'nenhum material';
   return html`<div class="detail-grid"><div><small>Situação</small><strong>${badge(ROTULO[ex.status] || ex.status, TOM[ex.status])}</strong></div>
-    ${ex.quantidade ? html`<div><small>Quantidade</small><strong>${numero(ex.quantidade, 3)}</strong></div>` : ''}<div><small>Registrado por</small><strong>${ex.ator}</strong><span class="subline">${dataHora(ex.criadoEm)}</span></div>
+    ${ex.quantidade ? html`<div><small>Quantidade</small><strong>${numero(ex.quantidade, 3)}</strong></div>` : ''}<div><small>Feito por</small><strong>${feitoPor(ex)}</strong><span class="subline">${dataHora(ex.criadoEm)}${ex.executor && ex.executor.nome !== ex.ator ? ' · registrado por ' + ex.ator : ''}</span></div>
     <div><small>Materiais baixados</small><strong>${consumo}</strong></div>
     ${ex.inspecao ? html`<div><small>Inspeção</small><strong>${ex.inspecao.resultado} por ${ex.inspecao.por}</strong><span class="subline">${dataHora(ex.inspecao.em)}${ex.inspecao.nota ? ' · ' + ex.inspecao.nota : ''}</span></div>` : ''}</div>
     ${ex.nota ? html`<p class="muted small">${ex.nota}</p>` : ''}`;
@@ -117,13 +155,15 @@ function abrirCelula(ctx, itemId, processoId, peca) {
       corpo: html`<div class="form-grid">
         ${proc.quantidade ? campo(`Quantidade feita (${proc.unidade || 'un'})`, html`<input name="quantidade" type="number" min="0" step="any" required value="${proc.quantidade}">`, { obrig: true, ajuda: `Previsto: ${qtd(proc.quantidade, proc.unidade)} por peça. Ajuste se foi outra quantidade; os materiais saem na mesma proporção.` }) : ''}
         <div class="full" data-previa>${previaConsumo(store, item, proc, 1)}</div>
+        ${campoQuemFez(ctx)}
         ${proc.exigeInspecao ? html`<p class="full muted small">${ic('shield')} Depois de registrar, fica aguardando a inspeção da Qualidade.</p>` : ''}
         ${campo('Observação', html`<textarea name="nota" placeholder="Opcional"></textarea>`, { full: true })}</div>`,
       aoMontar: form => {
+        preencherPresenca(form);
         const q = form.querySelector('[name=quantidade]');
         q?.addEventListener('input', () => { form.querySelector('[data-previa]').innerHTML = String(previaConsumo(store, item, proc, (Number(q.value) || 0) / proc.quantidade)); });
       },
-      onOk: d => { acoes.roteiro.concluirProcesso({ itemId: item.id, processoId: proc.id, peca, quantidade: d.quantidade, nota: d.nota }); toast(`${titulo}: registrado`); },
+      onOk: d => { const ex = acoes.roteiro.concluirProcesso({ itemId: item.id, processoId: proc.id, peca, quantidade: d.quantidade, nota: d.nota, executor: d.executor }); toast(`${titulo}: registrado (feito por ${feitoPor(ex)})`); },
     });
     return;
   }
