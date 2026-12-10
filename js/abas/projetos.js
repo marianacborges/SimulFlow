@@ -22,7 +22,7 @@ function formObra(ctx, obra = null, parentId = null) {
       ${campo('Número do contrato', html`<input name="contrato" required value="${obra?.contrato || ''}">`, { obrig: true })}
       ${campo('Cliente', html`<input name="cliente" required value="${obra?.cliente || ''}">`, { obrig: true })}
       ${campo('Responsável', html`<input name="responsavel" required value="${obra?.responsavel || ''}">`, { obrig: true })}
-      ${campo('Status geral', seletor('status', config.app.statusObra, obra?.status || 'Em andamento'))}
+      ${campo('Status geral', seletor('status', config.app.statusObra, obra?.status || 'Não iniciada'))}
       ${campo('Data de início', html`<input name="inicio" type="date" value="${obra?.inicio || ''}">`)}
       ${campo('Fim previsto', html`<input name="fim" type="date" value="${obra?.fim || ''}">`)}
       ${campo('Descrição', html`<textarea name="descricao">${obra?.descricao || ''}</textarea>`, { full: true })}

@@ -32,7 +32,7 @@ export const ic = (nome, tam) => raw(icone(nome, tam));
 
 const TONS = {
   'Concluída': 'neutral', 'Em andamento': 'blue', 'Aguardando qualidade': 'cyan', 'Aguardando material': 'amber',
-  'Parada': 'red', 'Atrasada': 'red', 'Aberta': 'blue', 'Cancelada': 'neutral', 'Concluído': 'green', 'Pausado': 'amber',
+  'Parada': 'red', 'Atrasada': 'red', 'Aberta': 'blue', 'Cancelada': 'neutral', 'Concluído': 'green', 'Pausado': 'amber', 'Não iniciada': 'neutral',
   'bloqueado': 'red', 'reprovado': 'red', 'em atraso': 'amber', 'aprovado': 'green', 'concluído': 'green', 'concluída': 'green',
   'cancelado': 'neutral', 'cancelada': 'neutral', 'não iniciado': 'neutral', 'pendente': 'neutral', 'Aprovado': 'green',
   'Reprovado': 'red', 'Aguardando inspeção': 'amber', 'Alta': 'red', 'Normal': 'blue', 'Resolvida': 'green', 'Disponível': 'green',

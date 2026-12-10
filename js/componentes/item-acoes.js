@@ -21,8 +21,8 @@ const OPCOES_INSPECAO = [{ v: 'nao', t: 'Não exige inspeção' }, { v: 'sim', t
 function linhaProcesso(etapas, p = {}) {
   const id = p.id || uid('pr-');
   return html`<div class="roteiro-linha proc-linha" data-proc="${id}"><input type="hidden" name="proc_id[]" value="${id}">
-    <input name="proc_nome[]" placeholder="Processo" aria-label="Nome do processo" value="${p.nome || ''}">
     ${seletor('proc_etapa[]', [{ v: '', t: 'Etapa…' }, ...etapas.map(e => ({ v: e.id, t: e.nome }))], p.etapaId || '', 'aria-label="Etapa do processo" data-etapa')}
+    <input name="proc_nome[]" placeholder="Descrição (opcional)" aria-label="Descrição do processo (opcional: sem ela, vale o nome da etapa)" value="${p.nome || ''}">
     <input name="proc_qtd[]" type="number" min="0" step="any" placeholder="Qtd. (opcional)" aria-label="Quantidade por peça (opcional)" value="${p.quantidade ?? ''}">
     <input name="proc_un[]" placeholder="Unidade" aria-label="Unidade" value="${p.unidade || ''}">
     ${seletor('proc_insp[]', OPCOES_INSPECAO, p.exigeInspecao ? 'sim' : 'nao', 'aria-label="Inspeção"')}
@@ -52,20 +52,24 @@ function linhaMaterialItem(processos, materiais, m = {}) {
 function secaoRoteiroForm(item, etapas, materiais) {
   const processos = item?.processos || [];
   const linhasMat = item?.materiais?.length ? item.materiais : [{}];
+  const etapasDoItem = processos.length ? processos : [{}];
   return html`<div class="full roteiro-form" style="grid-column:1/-1">
-    <div class="roteiro-form-titulo"><h3>Materiais (por peça)</h3><span class="help">Até ${LIMITE_MATERIAIS_ITEM}. Nome livre: se o material não estiver cadastrado no Almoxarifado, fica sinalizado.</span></div>
+    <div class="roteiro-form-titulo"><h3>Processos (etapas da peça)</h3><span class="help">As etapas por onde cada peça passa, na ordem (ex.: Soldagem, Montagem, Pintura). A descrição e a quantidade são opcionais (ex.: 15 lastros). Com processos, a quantidade prevista do item é o número de peças e o avanço é calculado pelas peças prontas.</span></div>
+    <div data-processos>${etapasDoItem.map(p => linhaProcesso(etapas, p))}</div>
+    <button type="button" class="btn outline sm" data-mais-processo>${ic('plus')}<span>Adicionar processo</span></button>
+    <div class="roteiro-form-titulo"><h3>Materiais (por peça)</h3><span class="help">Opcional, até ${LIMITE_MATERIAIS_ITEM}. Digite e escolha da lista do Almoxarifado; o que não estiver lá fica sinalizado. Diga em que processo o material é gasto.</span></div>
     <div data-materiais>${linhasMat.map(m => linhaMaterialItem(processos, materiais, m))}</div>
-    <button type="button" class="btn outline sm" data-mais-material>${ic('plus')}<span>Adicionar material</span></button>
-    <div class="roteiro-form-titulo"><h3>Processos</h3><span class="help">O que precisa ser feito em cada peça. A quantidade é opcional (ex.: 15 lastros). Com processos, a quantidade prevista do item é o número de peças e o avanço é calculado pelas peças prontas.</span></div>
-    <div data-processos>${processos.map(p => linhaProcesso(etapas, p))}</div>
-    <button type="button" class="btn outline sm" data-mais-processo>${ic('plus')}<span>Adicionar processo</span></button></div>`;
+    <button type="button" class="btn outline sm" data-mais-material>${ic('plus')}<span>Adicionar material</span></button></div>`;
 }
 
 function ligarRoteiroForm(form, materiais, etapasAtuais) {
   const caixaMat = form.querySelector('[data-materiais]');
   const caixaProc = form.querySelector('[data-processos]');
   const botaoMat = form.querySelector('[data-mais-material]');
-  const processos = () => [...caixaProc.querySelectorAll('.proc-linha')].map(l => ({ id: l.dataset.proc, nome: l.querySelector('[name="proc_nome[]"]').value.trim() }));
+  const processos = () => [...caixaProc.querySelectorAll('.proc-linha')].map(l => {
+    const sel = l.querySelector('[name="proc_etapa[]"]');
+    return { id: l.dataset.proc, nome: l.querySelector('[name="proc_nome[]"]').value.trim() || (sel?.value ? sel.selectedOptions[0]?.textContent.trim() : '') };
+  }).filter(p => p.nome);
   const atualizarProcessos = () => caixaMat.querySelectorAll('[data-mat-proc]').forEach(sel => { sel.innerHTML = opcoesProcesso(processos(), sel.value); });
   const limitar = () => { botaoMat.disabled = caixaMat.querySelectorAll('.mat-linha').length >= LIMITE_MATERIAIS_ITEM; };
   botaoMat.addEventListener('click', () => { if (caixaMat.querySelectorAll('.mat-linha').length < LIMITE_MATERIAIS_ITEM) caixaMat.insertAdjacentHTML('beforeend', String(linhaMaterialItem(processos(), materiais))); limitar(); });
@@ -111,7 +115,7 @@ function ligarRoteiroForm(form, materiais, etapasAtuais) {
     input.setAttribute('aria-expanded', 'true');
   };
   form.addEventListener('input', e => {
-    if (e.target.name === 'proc_nome[]') atualizarProcessos();
+    if (e.target.name === 'proc_nome[]' || e.target.name === 'proc_etapa[]') atualizarProcessos();
     if (e.target.name === 'mat_nome[]') { marcarSituacao(e.target); mostrarSugestoes(e.target); }
   });
   form.addEventListener('keydown', e => {
@@ -170,7 +174,7 @@ export function formItem(ctx, item = null, fixos = {}) {
   };
   modal({
     titulo: item ? `Editar item ${item.codigo}` : 'Novo item', largo: true,
-    descricao: 'Item numerado individualmente, com prazo, status e avanço próprios. No fim, os materiais (por peça) e os processos.',
+    descricao: 'Item numerado individualmente, com prazo, status e avanço próprios. No fim, os processos (etapas da peça) e os materiais.',
     corpo: html`<div class="form-grid">
       ${campo('Projeto/Obra', seletor('obraId', raizes.map(o => ({ v: o.id, t: o.nome })), obraAtual, item || fixos.obraId ? 'disabled' : 'data-obra'), { obrig: true })}
       ${campo('Número do item', html`<input name="codigo" required value="${item?.codigo || ''}" placeholder="T-24">`, { obrig: true })}
@@ -279,7 +283,7 @@ export function botoesItem(ctx, item, opcoes = ['avanco', 'laudo', 'historico'])
     editar: () => botao('', { acao: 'item-editar', dados: { id: item.id }, v: 'ghost', tam: 'icon', icone: 'edit', titulo: `Editar ${item.codigo}`, desab: !ativo || !regra('editarItens') }),
     avanco: () => temRoteiro(item)
       ? html`<a class="btn outline sm" href="#/projetos/item/${item.id}" title="Abrir o roteiro do item (avanço pelos processos)">${ic('wrench')}<span>Roteiro</span></a>`
-      : botao('Avanço', { acao: 'item-avanco', dados: { id: item.id }, v: 'outline', tam: 'sm', icone: 'play', desab: !ativo || !regra('atualizarItem', etapa), titulo: 'Atualizar avanço' }),
+      : html`<a class="btn outline sm" href="#/projetos/item/${item.id}" title="Abrir o roteiro do item (cadastre os processos em Editar item)">${ic('wrench')}<span>Roteiro</span></a>${botao('Avanço', { acao: 'item-avanco', dados: { id: item.id }, v: 'outline', tam: 'sm', icone: 'play', desab: !ativo || !regra('atualizarItem', etapa), titulo: 'Atualizar avanço' })}`,
     mover: () => botao('', { acao: 'item-mover', dados: { id: item.id }, v: 'ghost', tam: 'icon', icone: 'move', titulo: 'Mover de etapa', desab: !ativo || !regra('moverItem') }),
     laudo: () => pode('qualidade') ? botao('Inspeção', { acao: 'item-laudo', dados: { id: item.id }, v: 'outline', tam: 'sm', icone: 'shield', desab: !ativo || !regra('laudo') }) : '',
     consumo: () => (pode('almoxarifado') || pode('producao')) ? botao('Consumir', { acao: 'item-consumo', dados: { id: item.id }, v: 'outline', tam: 'sm', icone: 'package', desab: !ativo || !regra('consumir'), titulo: 'Consumir material' }) : '',

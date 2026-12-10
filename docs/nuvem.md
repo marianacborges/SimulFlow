@@ -19,7 +19,7 @@ planilha da Presença ([presenca.md](presenca.md)).
    - registro apagado num lado e editado no outro: a edição vence;
    - FAs criadas ao mesmo tempo com o mesmo número: a mais antiga fica com o número, a outra
      recebe o próximo número livre;
-   - quando o host substitui todos os dados (*Restaurar demonstração*, *Limpar dados* ou
+   - quando o host substitui todos os dados (*Restaurar dados de exemplo*, *Limpar dados* ou
      *Importar JSON*), os dados dele substituem os da nuvem, sem junção.
 5. **Quando sincroniza:** logo depois de cada alteração, ao receber o aviso em tempo real do
    Supabase, ao voltar para a tela, quando a internet volta e numa consulta leve a cada 20 segundos.

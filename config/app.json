@@ -23,7 +23,7 @@
   "statusOP": ["Em andamento", "Atrasada", "Parada", "Aguardando material", "Aguardando qualidade", "Concluída"],
   "motivosParada": ["Falta de matéria-prima", "Falta de ferramentas", "Problemas em máquinas", "Falta de mão de obra", "Aguardando informações", "Outros"],
   "statusFA": ["Aberta", "Em andamento", "Concluída", "Cancelada"],
-  "statusObra": ["Em andamento", "Concluído", "Pausado"],
+  "statusObra": ["Não iniciada", "Em andamento", "Concluído", "Pausado"],
   "statusPedido": ["Em andamento", "Concluído", "Pausado"],
   "unidadesMaterial": ["un", "kg", "m"],
   "turnos": ["manhã", "tarde", "noite"],

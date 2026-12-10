@@ -17,13 +17,15 @@ const sim = v => v === true || v === 'true' || v === 'sim' || v === 'on';
 export function normalizarRoteiro(store, item, dados, etapasValidas) {
   const processos = [];
   for (const p of dados.processos || []) {
-    if (!String(p?.nome || '').trim()) continue;
+    const etapaId = p?.etapaId || null;
+    // Sem descrição, o processo leva o nome da etapa (ex.: "Soldagem").
+    const nome = String(p?.nome || '').trim() || (etapaId ? String(store.obter('etapas', etapaId)?.nome || '').trim() : '');
+    if (!nome) continue;
     const id = String(p.id || '').trim() || uid('pr-');
     exigir(!processos.some(x => x.id === id), 'Processo repetido');
-    const etapaId = p.etapaId || null;
     if (etapaId) exigir(etapasValidas.includes(etapaId), 'A etapa do processo deve ser desta obra');
-    const q = p.quantidade === '' || p.quantidade === null || p.quantidade === undefined ? null : exigirNumero(p.quantidade, `a quantidade de ${p.nome}`, { min: 0.001 });
-    processos.push({ id, nome: String(p.nome).trim(), etapaId, quantidade: q, unidade: String(p.unidade || '').trim(), exigeInspecao: sim(p.exigeInspecao) });
+    const q = p.quantidade === '' || p.quantidade === null || p.quantidade === undefined ? null : exigirNumero(p.quantidade, `a quantidade de ${nome}`, { min: 0.001 });
+    processos.push({ id, nome, etapaId, quantidade: q, unidade: String(p.unidade || '').trim(), exigeInspecao: sim(p.exigeInspecao) });
   }
   const materiais = [];
   for (const m of dados.materiais || []) {

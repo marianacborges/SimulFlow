@@ -37,7 +37,7 @@ Cada item recebe um código (ex.: `ORD-03`) usado em `docs/paridade.md`.
 | NAV-07 | Busca geral no topo (“Buscar ordens...”): busca OPs por número, FA, produto, projeto, responsável, setor, status e “Atrasada”; até 6 resultados com link para o detalhe |
 | NAV-08 | Bloco do usuário: iniciais, nome, perfil/setor, botão sair (limpa sessão e filtros) |
 | NAV-09 | Popover “Área de trabalho” (seletor PCP/Produção/Projetos/Almoxarifado/Qualidade) – **apenas visual, não altera nada** |
-| NAV-10 | Rodapé de página “SimulFlow · Acompanhamento inteligente da produção / Dados fictícios · Ambiente de demonstração” |
+| NAV-10 | Rodapé de página “SimulFlow · Acompanhamento inteligente da produção / Dados fictícios” |
 | NAV-11 | Página “Acesso não autorizado” quando o módulo não é permitido |
 | NAV-12 | Busca acentos/maiúsculas-insensível e por múltiplos termos (todos precisam bater) – `matchesText` |
 
@@ -88,7 +88,7 @@ Visão geral (sem obra selecionada):
 |---|---|
 | PRG-01 | Indicadores: Obras ativas, Itens em atraso, Itens bloqueados, Ensaios em gargalo |
 | PRG-02 | Busca obra/contrato/cliente; alternar Arquivadas |
-| PRG-03 | Tabela de obras (só obras-raiz, não concluídas, ativas) ordenada por risco (atrasados+bloqueados): atingimento/meta, nº em atraso, bloqueados, gargalos, selo “Demonstração”, abrir, arquivar/restaurar (admin/gestor) |
+| PRG-03 | Tabela de obras (só obras-raiz, não concluídas, ativas) ordenada por risco (atrasados+bloqueados): atingimento/meta, nº em atraso, bloqueados, gargalos, abrir, arquivar/restaurar (admin/gestor) |
 | PRG-04 | “Laudos e bloqueios”: até 8 itens bloqueados com motivos; link para Ensaios |
 | PRG-05 | “Nova obra” (admin): nome, contrato (único), cliente, início, fim previsto, obra principal opcional |
 | PRG-06 | “Atualizado às hh:mm” e botão Histórico (auditoria geral) |
@@ -292,7 +292,7 @@ tabela compacta, alertas e últimas movimentações. **Não está ligado a nenhu
 (foi substituído pelo Dashboard filtrado), mas seus blocos (`ProductionChart`, `StatusChart`, `Activity`)
 existem no código. Registrado aqui como “INI-01 … INI-05” para decidir se volta como aba Início.
 
-## 18. Dados de demonstração
+## 18. Dados de exemplo
 
 | Código | Conteúdo |
 |---|---|

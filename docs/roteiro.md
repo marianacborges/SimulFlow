@@ -1,6 +1,6 @@
 # Materiais e processos do item (por peça)
 
-Caminho: **Projetos/Obras › Projeto › Novo item** (ou editar o item) › **Materiais** e **Processos**.
+Caminho: **Projetos/Obras › Projeto › Novo item** (ou editar o item) › **Processos** e **Materiais**.
 
 - **Materiais (por peça):** até 15 por item.
   - O nome é livre, com sugestões do Almoxarifado.
@@ -8,9 +8,10 @@ Caminho: **Projetos/Obras › Projeto › Novo item** (ou editar o item) › **M
     tabela de materiais.
   - Cada material diz em que processo é gasto. Sem processo, ele sai do estoque quando a peça fica
     pronta.
-- **Processos:** o que precisa ser feito em cada peça.
-  - Cada processo tem nome, etapa da aba Produção, quantidade **opcional** (ex.: 15 lastros) e se
-    exige inspeção.
+- **Processos (etapas da peça):** vêm primeiro no formulário. São as etapas da aba Produção por onde
+  cada peça passa (ex.: Soldagem, Montagem, Pintura).
+  - Cada processo tem a etapa, uma descrição **opcional** (sem ela, vale o nome da etapa), quantidade
+    **opcional** (ex.: 15 lastros) e se exige inspeção.
 - **Peças:** com processos, a quantidade prevista do item é o número de peças (ex.: 8). A unidade dá
   o nome da peça (ex.: "estaca" → "Estaca nº 1", "Estaca nº 2"…).
 
@@ -37,6 +38,8 @@ arame diminui 0,5 kg.
 Cada item tem a sua página: **Projetos/Obras › projeto › clique no código do item** (ou no botão
 **Roteiro**). A busca do topo também abre essa página ao clicar num item. Ela mostra:
 - os cartões: peças prontas, processos concluídos, aguardando inspeção e materiais sem cadastro;
+- o **último registro de cada peça**: o processo, a situação (ex.: Concluído), quem registrou, quando e
+  o próximo processo que falta;
 - a grade peças × processos, onde dá para registrar direto;
 - a tabela de materiais;
 - o quadro opcional de **Observações**, para explicar como a obra está seguindo, combinados e
@@ -62,7 +65,7 @@ Cada item tem a sua página: **Projetos/Obras › projeto › clique no código 
 - **Inspeção (por processo):** o processo que exige inspeção fica *aguardando inspeção* até a
   Qualidade aprovar. Se for reprovado, precisa ser refeito, e o novo registro gasta material de novo.
 - **Avanço do item:** é o número de peças prontas, ou seja, peças com todos os processos concluídos.
-  O botão de avanço manual dá lugar ao botão **Roteiro**.
+  O botão de avanço manual dá lugar ao botão **Roteiro**. Itens sem processos também têm o botão **Roteiro**, ao lado de **Avanço**.
 - **Desfazer:** um registro feito por engano pode ser desfeito, com justificativa, e os materiais
   voltam ao estoque. Não dá para tirar do item um processo que já tem registros.
 - **Quem pode:**

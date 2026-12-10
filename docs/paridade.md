@@ -144,7 +144,7 @@ arquivo único `dist/simulflow.html` aberto por `file://`.
 | ENS-01 – ENS-04 | ✅ | |
 | ENS-05 | 🔁 | Inspetor/NII/NIII = usuários ativos com a função (ou host); aviso enviado ao responsável do item |
 | ENS-06 – ENS-12 | ✅ | |
-| CFG-01 – CFG-05 | ✅ | ➕ limite do Dashboard, backup JSON, demonstração e lista de abas na mesma tela |
+| CFG-01 – CFG-05 | ✅ | ➕ limite do Dashboard, backup JSON, dados de exemplo e lista de abas na mesma tela |
 
 ## OPs, Produção, Projetos/Obras e Almoxarifado
 

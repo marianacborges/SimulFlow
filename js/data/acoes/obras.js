@@ -24,7 +24,7 @@ export function salvarObra(store, u, dados) {
       contrato: exigirTexto(dados.contrato, 'o número do contrato'),
       cliente: exigirTexto(dados.cliente, 'o cliente'),
       responsavel: exigirTexto(dados.responsavel, 'o responsável'),
-      status: config.app.statusObra.includes(dados.status) ? dados.status : 'Em andamento',
+      status: config.app.statusObra.includes(dados.status) ? dados.status : 'Não iniciada',
       descricao: String(dados.descricao || '').trim(),
       inicio: dados.inicio || '', fim: dados.fim || '',
       campos: { ...(anterior?.campos || {}), ...camposDoForm(dados) },

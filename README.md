@@ -50,7 +50,7 @@ O host é o administrador. Ele:
 Quem só tem “visualizar” vê a aba em modo leitura: os botões de cadastro e de mudança de status ficam
 desabilitados, e a gravação também é recusada pelas regras (a tentativa fica na auditoria).
 
-Ao abrir pela primeira vez num navegador, o sistema carrega **dados de demonstração**: obras Estaca
+Ao abrir pela primeira vez num navegador, o sistema carrega **dados de exemplo**: obras Estaca
 Torpedo e Vasos de Pressão, OPs, FAs, itens T-24…T-29 e T-35, e ensaios. Para trocá-los, vá em
 **Configurações › Dados e backup**, que tem o botão *Limpar dados*.
 
@@ -85,7 +85,7 @@ js/data/store.js         Coleções, transações atômicas, exportar/importar
 js/data/adapters/        local.js (localStorage) — troque aqui por API ou Google Drive
 js/data/regras.js        Regras puras (avanço, status, atraso, ciclos, ensaios, OP, FA)
 js/data/acoes/           Todas as gravações: validação + permissão + auditoria + notificações
-js/data/demo.js          Dados de demonstração
+js/data/demo.js          Dados de exemplo
 js/componentes/          Peças compartilhadas (formulários de item, OP, etapa, gráficos…)
 js/abas/<id>.js          Uma aba por arquivo
 tools/simulflow.js       Comandos de edição (este README, seção 6)

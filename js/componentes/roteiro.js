@@ -32,10 +32,26 @@ export function secaoRoteiroItem(ctx, item, { pagina = false } = {}) {
       return html`<td><button type="button" class="celula ${TOM[st]}" data-acao="roteiro-celula" data-item="${item.id}" data-proc="${proc.id}" data-peca="${p}" title="${titulo}" aria-label="${titulo}">${ICONE[st] ? ic(ICONE[st], 16) : ''}</button></td>`;
     })}</tr>`);
   }
-  const grade = html`<div class="table-wrap roteiro-grade"><div class="table-scroll"><table><thead><tr><th>Peça</th>${item.processos.map(proc => html`<th title="${proc.nome}">${proc.nome}<span class="subline">${[etapa(proc.etapaId)?.nome, proc.quantidade ? qtd(proc.quantidade, proc.unidade) : '', proc.exigeInspecao ? 'inspeção' : ''].filter(Boolean).join(' · ')}</span></th>`)}</tr></thead>
+  const grade = html`<div class="table-wrap roteiro-grade"><div class="table-scroll"><table><thead><tr><th>Peça</th>${item.processos.map(proc => html`<th title="${proc.nome}">${proc.nome}<span class="subline">${[etapa(proc.etapaId)?.nome !== proc.nome ? etapa(proc.etapaId)?.nome : '', proc.quantidade ? qtd(proc.quantidade, proc.unidade) : '', proc.exigeInspecao ? 'inspeção' : ''].filter(Boolean).join(' · ')}</span></th>`)}</tr></thead>
     <tbody>${linhas}</tbody></table></div>
     <div class="table-footer"><span class="legenda">${['pendente', 'concluída', 'aguardando inspeção', 'reprovada'].map(s => html`<span><i class="celula mini ${TOM[s]}">${ICONE[s] ? ic(ICONE[s], 11) : ''}</i>${ROTULO[s]}</span>`)}</span>
       <span>Toque numa célula para registrar</span></div></div>`;
+  // Situação de cada peça: o último processo registrado (quem e quando) e o próximo que falta.
+  const situacao = [];
+  for (let p = 1; p <= n; p++) {
+    const atuais = item.processos.map(proc => ({ proc, ex: execucaoAtual(execucoes, item.id, proc.id, p) }));
+    const feitos = atuais.filter(a => a.ex).sort((a, b) => String(b.ex.criadoEm || '').localeCompare(String(a.ex.criadoEm || '')));
+    if (!feitos.length) continue;
+    const proximo = atuais.find(a => !a.ex || a.ex.status === 'reprovada');
+    situacao.push({ p, ultimo: feitos[0], proximo });
+  }
+  situacao.sort((a, b) => String(b.ultimo.ex.criadoEm || '').localeCompare(String(a.ultimo.ex.criadoEm || '')));
+  const LIMITE_SITUACAO = 10;
+  const tabelaSituacao = situacao.length ? html`<div class="table-wrap situacao-pecas"><div class="table-head"><h3>Último registro de cada peça</h3></div><div class="table-scroll"><table><thead><tr><th>Peça</th><th>Último processo</th><th>Situação</th><th>Por</th><th>Quando</th><th>Próximo</th></tr></thead><tbody>
+    ${situacao.slice(0, LIMITE_SITUACAO).map(s => { const ex = s.ultimo.ex;
+      return html`<tr><td><strong>${rotuloPeca(item, s.p)}</strong></td><td>${s.ultimo.proc.nome}</td><td>${badge(ROTULO[ex.status] || ex.status, TOM[ex.status])}</td><td>${ex.ator}</td><td>${dataHora(ex.criadoEm)}</td>
+        <td>${s.proximo ? s.proximo.proc.nome : badge('Peça pronta', 'green')}</td></tr>`; })}
+    </tbody></table></div>${situacao.length > LIMITE_SITUACAO ? html`<div class="table-footer"><span>Mostrando as ${LIMITE_SITUACAO} peças com registro mais recente de ${situacao.length}.</span></div>` : ''}</div>` : '';
   const materiais = materiaisDoItem(item, execucoes, store.todos('materiais'));
   const tabelaMat = materiais.length ? html`<div class="table-wrap"><div class="table-head"><h3>Materiais do item</h3></div><div class="table-scroll"><table><thead><tr><th>Material</th><th>Gasto em</th><th>Necessário</th><th>Consumido</th><th>A consumir</th><th>Em estoque</th><th>Situação</th></tr></thead><tbody>
     ${materiais.map(l => { const m = l.material; const un = m?.unidade || l.linha.unidade; const proc = item.processos.find(p => p.id === l.linha.processoId);
@@ -48,7 +64,7 @@ export function secaoRoteiroItem(ctx, item, { pagina = false } = {}) {
     ${pagina ? html`<div class="section-title"><h2>Processos por peça</h2></div>` : html`<div class="section-title"><h2>${item.codigo}${item.descricao ? ' · ' + item.descricao : ''} <span class="count-pill">${r.pecasProntas}/${n} prontas</span></h2>
       <div class="toolbar"><a class="btn outline sm" href="#/projetos/item/${item.id}">${ic('file')}<span>Página do roteiro</span></a></div></div>`}
     <div class="roteiro-resumo">${progresso(r.pct, `${r.concluidas} de ${r.total} processos concluídos`)}</div>
-    ${grade}${tabelaMat}</section>`;
+    ${tabelaSituacao}${grade}${tabelaMat}</section>`;
 }
 
 /** Processos aguardando inspeção (para a aba Qualidade). */
@@ -170,7 +186,7 @@ export function paginaRoteiro(ctx, item) {
       ${stat({ rotulo: 'Aguardando inspeção', valor: aguardando, icone: 'shield', cor: 'amber', rodape: 'Qualidade' })}
       ${stat({ rotulo: 'Materiais sem cadastro', valor: semCadastro.length, icone: 'alert', cor: semCadastro.length ? 'red' : 'blue', rodape: 'Não estão no Almoxarifado' })}</div>
       ${secaoRoteiroItem(ctx, item, { pagina: true })}`
-      : html`<section class="section"><div class="table-wrap">${vazio('Este item ainda não tem processos. Use "Editar item" e preencha Materiais (por peça) e Processos no fim do formulário.')}</div></section>`}
+      : html`<section class="section"><div class="table-wrap">${vazio('Este item ainda não tem processos. Use "Editar item" e preencha os Processos (as etapas por onde a peça passa) e os Materiais no fim do formulário.')}</div></section>`}
     <section class="section panel observacoes-roteiro"><div class="title-row"><h2>Observações</h2>${obs ? html`<span class="muted small">Atualizado por ${obs.por} em ${dataHora(obs.em)}</span>` : ''}</div>
       <p class="muted small" style="margin:4px 0 10px">Opcional: como a obra está seguindo, combinados com o cliente, pendências, cuidados na fabricação.</p>
       ${podeEscrever ? html`<textarea data-obs-roteiro data-item="${item.id}" rows="6" maxlength="5000" placeholder="Ex.: Estacas 1 a 3 liberadas para pintura. Aguardando chegada das ponteiras para as estacas 6 a 8.">${rascunhos[item.id] ?? obs?.texto ?? ''}</textarea>
