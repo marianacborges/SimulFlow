@@ -8,6 +8,7 @@ import { criarAcoes } from './data/acoes/index.js';
 import { dadosDemonstracao } from './data/demo.js';
 import { atualizarDemonstracaoSePreciso } from './data/acoes/dados.js';
 import { garantirEtapasFinais } from './data/acoes/etapas.js';
+import { recalcularRoteiros } from './data/acoes/roteiro.js';
 import * as auth from './core/auth.js';
 import { pode, regrasAcesso, ehHost } from './core/permissoes.js';
 import { criarRoteador } from './core/router.js';
@@ -64,6 +65,7 @@ async function iniciar() {
   if (!existia) await primeiraCarga();
   else atualizarDemonstracaoSePreciso(store);
   garantirEtapasFinais(store);
+  recalcularRoteiros(store);
   acoes = criarAcoes(store, usuarioAtual);
   // Contas compartilhadas pela planilha (se este aparelho estiver conectado): traz as mais novas e envia as daqui.
   if (podeContas(conexaoContas())) await puxarContas(store, conexaoContas(), 4000).catch(() => 0);

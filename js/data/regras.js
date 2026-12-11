@@ -22,6 +22,11 @@ function extrasAtivos(item, extras = []) {
 
 /** Avanço = (realizado + realizado das etapas adicionais ativas) / (previsto + previsto delas) × 100. */
 export function percentual(item, extras = []) {
+  // Item com roteiro: o avanço é a parte dos processos já concluídos (ex.: 1 de 3 = 33%).
+  if (temRoteiro(item) && Number(item.processosTotal) > 0) {
+    const p = limitar(Number(item.processosFeitos || 0) / Number(item.processosTotal) * 100, 0, 100);
+    return item.laudo?.status === 'Reprovado' ? Math.min(p, 99) : p;
+  }
   const ativos = extrasAtivos(item, extras);
   const previsto = Number(item.previsto || 0) + ativos.reduce((s, e) => s + Number(e.previsto || 0), 0);
   const realizado = Number(item.realizado || 0) + ativos.reduce((s, e) => s + Number(e.realizado || 0), 0);

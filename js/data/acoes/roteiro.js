@@ -6,7 +6,7 @@ import { exigir, exigirTexto, exigirNumero, auditar, notificar, autorizar } from
 import { acompanharEtapaFinal } from './etapas.js';
 import { regrasAcesso } from '../../core/permissoes.js';
 import { uid } from '../../core/util.js';
-import { LIMITE_MATERIAIS_ITEM, execucaoAtual, pecaPronta, pecasDoItem, resolverMaterial, rotuloPeca, temRoteiro } from '../regras.js';
+import { LIMITE_MATERIAIS_ITEM, execucaoAtual, pecaPronta, pecasDoItem, resolverMaterial, rotuloPeca, temRoteiro, resumoRoteiro } from '../regras.js';
 
 const arred = n => Math.round(n * 1000) / 1000;
 const sim = v => v === true || v === 'true' || v === 'sim' || v === 'on';
@@ -55,11 +55,23 @@ export function normalizarRoteiro(store, item, dados, etapasValidas) {
 /** Recalcula a quantidade realizada do item (peças prontas). */
 export function atualizarRealizado(store, item) {
   if (!temRoteiro(item)) return;
-  const execucoes = store.filtrar('execucoes', e => e.itemId === item.id);
-  let prontas = 0;
-  for (let p = 1; p <= pecasDoItem(item); p++) if (pecaPronta(item, execucoes, p)) prontas++;
-  if (prontas !== item.realizado) store.atualizar('itens', item.id, { realizado: prontas });
+  const r = resumoRoteiro(item, store.filtrar('execucoes', e => e.itemId === item.id));
+  // realizado = peças prontas; processosFeitos/processosTotal = o avanço mostrado (processos concluídos).
+  if (r.pecasProntas !== item.realizado || r.concluidas !== item.processosFeitos || r.total !== item.processosTotal) {
+    store.atualizar('itens', item.id, { realizado: r.pecasProntas, processosFeitos: r.concluidas, processosTotal: r.total });
+  }
   acompanharEtapaFinal(store, item.id);
+}
+
+/** Ao abrir o sistema: recalcula o avanço dos itens com roteiro (registros vindos de outros aparelhos). */
+export function recalcularRoteiros(store) {
+  const desatualizados = store.filtrar('itens', i => {
+    if (!temRoteiro(i)) return false;
+    const r = resumoRoteiro(i, store.filtrar('execucoes', e => e.itemId === i.id));
+    return r.pecasProntas !== i.realizado || r.concluidas !== i.processosFeitos || r.total !== i.processosTotal;
+  });
+  if (desatualizados.length) store.transacao(() => desatualizados.forEach(i => atualizarRealizado(store, store.obter('itens', i.id))));
+  return desatualizados.length;
 }
 
 /** Baixa um material (cadastrado: tira do estoque; não cadastrado: só registra, sinalizado). */
