@@ -8,12 +8,10 @@ import { tabelaOPs, cliquesOP } from '../componentes/op-acoes.js';
 import { rosca, barras } from '../componentes/graficos.js';
 import { opAtrasada, faAtrasada, statusExibidoFA, itemAtrasado, percentual, diasAtraso } from '../data/regras.js';
 import { tom } from '../core/ui.js';
-import { secaoProgramacao, ligarProgramacao, lembrarListasAbertas } from '../componentes/painel-programacao.js';
 import { criarFiltroDash, opcoesOperacao, resumoFiltrosDash, PERIODOS_DASH, STATUS_DASH } from '../data/filtros-dashboard.js';
 
 const estado = { op: { busca: '', status: '', setor: '', pagina: 1 }, dash: { periodo: '', operacao: '', status: '', aberto: false } };
 let desligar = null;
-let desligarProgramacao = null;
 const pad = n => String(n).padStart(2, '0');
 
 /** Filtros do topo (Período, Operação, Status), recolhidos quando não se está configurando. */
@@ -100,12 +98,9 @@ export default {
     el.addEventListener('click', aoClicarResumo, true);
     const desligarBase = desligar;
     desligar = () => { desligarBase(); el.removeEventListener('click', aoClicarResumo, true); };
-    desligarProgramacao = ligarProgramacao(el, ctx);
   },
-  onUnmount() { desligar?.(); desligarProgramacao?.(); },
+  onUnmount() { desligar?.(); },
   render(el, ctx) {
-    const restaurar = lembrarListasAbertas(el);
-    el.innerHTML = String(html`<main class="page">${view(ctx)}${secaoProgramacao(ctx)}</main>`);
-    restaurar();
+    el.innerHTML = String(html`<main class="page">${view(ctx)}</main>`);
   },
 };

@@ -1,4 +1,4 @@
-// Acompanhamento da programação (parte de baixo da aba Dashboard): indicadores, alertas e movimentações
+// Acompanhamento da programação (parte de baixo da aba Programação): indicadores, alertas e movimentações
 // filtrados por período, status, obra, etapa e tipo de ensaio. Mostra só as obras liberadas ao usuário
 // (o host vê todas). Os filtros ficam recolhidos e valem só nesta sessão do navegador.
 import { html, botao, campo, modal, toast, vazio, delegar, stat, raw, ic } from '../core/ui.js';
@@ -118,7 +118,7 @@ function exportarPDF(ctx) {
   const nome = aplicado.obras.length === 1 ? (d.obras.find(o => o.id === aplicado.obras[0])?.nome || 'geral') : 'geral';
   const arquivo = `dashboard_${nome.normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-zA-Z0-9_-]/g, '_')}_${aplicado.inicio}_a_${aplicado.fim}`;
   const ok = relatorioPDF({
-    titulo: 'SimulFlow | Dashboard de acompanhamento', arquivo, cabecalho: [`Geração: ${new Date().toLocaleString('pt-BR')} | Usuário: ${ctx.usuario.nome}`, v.resumo],
+    titulo: 'SimulFlow | Acompanhamento da programação', arquivo, cabecalho: [`Geração: ${new Date().toLocaleString('pt-BR')} | Usuário: ${ctx.usuario.nome}`, v.resumo],
     secoes: [{ titulo: 'Indicadores', linhas: v.indicadores.map(i => `${i.rotulo}: ${i.valor} | ${i.detalhe}`) }, { titulo: 'Alertas', linhas: v.alertas.map(fmt) },
       { titulo: 'Movimentações', linhas: v.movimentos.map(fmt) }, { titulo: 'Itens em atraso fora do período', linhas: v.atrasos.map(r => `${r.obra} | ${r.entidade} | Data prevista: ${data(r.data)} | Status: ${r.status}\n${r.detalhe}`) }],
   });

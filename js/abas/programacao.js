@@ -9,9 +9,11 @@ import { formEtapa } from '../componentes/etapa-form.js';
 import { formExtra, formAtualizarExtra } from '../componentes/extra-form.js';
 import { percentual, esperado, statusItem, motivosBloqueio, atingimento, diasAtraso, gargalo, itemAtrasado, resumoRetrabalho, STATUS_ITEM, TIPOS_EXTRA, observacaoObrigatoria } from '../data/regras.js';
 import { relatorioPDF, baixarExcel } from '../core/exportar.js';
+import { secaoProgramacao, ligarProgramacao, lembrarListasAbertas } from '../componentes/painel-programacao.js';
 
 const estado = { geral: { busca: '', arquivadas: false, obra: '' }, obra: { ciclo: '', arquivados: false, busca: '', status: '', turno: 'manhã' } };
 let obraAnterior = '';
+let desligarPainel = null;
 let desligar = null;
 
 function cicloAtual(store, obraId) {
@@ -266,11 +268,15 @@ export default {
         'alerta-lido': d => acoes.eventos.marcarLida({ id: d.id }),
       },
     });
+    desligarPainel = ligarProgramacao(el, ctx);
   },
-  onUnmount() { desligar?.(); },
+  onUnmount() { desligar?.(); desligarPainel?.(); },
   render(el, ctx) {
     const [secao, id] = ctx.params;
-    el.innerHTML = String(html`<main class="page">${secao === 'obra' ? viewObra(ctx, id) : viewGeral(ctx)}</main>`);
+    // A visão geral traz também o acompanhamento da programação (indicadores, alertas e exportação em PDF).
+    const restaurar = lembrarListasAbertas(el);
+    el.innerHTML = String(html`<main class="page">${secao === 'obra' ? viewObra(ctx, id) : html`${viewGeral(ctx)}${secaoProgramacao(ctx)}`}</main>`);
+    restaurar();
   },
 };
 
