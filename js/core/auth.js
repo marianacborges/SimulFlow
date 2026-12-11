@@ -96,6 +96,23 @@ function gravarSessao(s) {
   try { sessionStorage.setItem(CHAVE_SESSAO, JSON.stringify(s)); } catch { /* sem acesso */ }
 }
 
+// Modo visitante: entra pelo link ?visitante, sem login, e só visualiza. As telas de administração
+// (Usuários e permissões, Configurações) ficam de fora. Não é uma conta: não existe na planilha de usuários.
+export const ID_VISITANTE = 'visitante';
+const ABAS_FORA_DO_VISITANTE = ['usuarios', 'configuracoes'];
+export function usuarioVisitante() {
+  return {
+    id: ID_VISITANTE, login: 'visitante', nome: 'Visitante', area: 'Visitante', ativo: true, host: false, visitante: true, funcoes: [],
+    permissoes: Object.fromEntries(config.abas.filter(a => !ABAS_FORA_DO_VISITANTE.includes(a.id)).map(a => [a.id, 'ver'])),
+  };
+}
+export function linkDeVisitante() {
+  try { return new URLSearchParams(location.search).has('visitante'); } catch { return false; }
+}
+export function iniciarSessaoVisitante() {
+  gravarSessao({ id: ID_VISITANTE, ultimoUso: Date.now() });
+}
+
 export function iniciarSessao(u) {
   gravarSessao({ id: u.id, ultimoUso: Date.now() });
 }
@@ -105,6 +122,7 @@ export function usuarioDaSessao(store) {
   let s;
   try { s = JSON.parse(sessionStorage.getItem(CHAVE_SESSAO) || 'null'); } catch { s = null; }
   if (!s) return null;
+  if (s.id === ID_VISITANTE) return usuarioVisitante(); // só visualiza: não expira por inatividade
   const limite = (config.app.sessaoMinutos || 30) * 60000;
   if (Date.now() - s.ultimoUso > limite) { sair(); return null; }
   const u = store.obter('usuarios', s.id);

@@ -12,6 +12,7 @@ export function ehHost(u) {
 export function pode(u, abaId, editar = false) {
   if (!u || !u.ativo) return false;
   if (u.host) return true;
+  if (u.visitante) return !editar && u.permissoes?.[abaId] === 'ver';
   const aba = config.abas.find(a => a.id === abaId);
   if (aba) {
     const perfis = aba.perfis && aba.perfis.length ? aba.perfis : ['todos'];

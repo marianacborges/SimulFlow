@@ -3,7 +3,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { juntar, renumerarFAs, iguais, dadosDaNuvem } from '../js/data/sync-merge.js';
-import { iniciarSincronia } from '../js/core/sincronia.js';
+import { iniciarSincronia, soDadosDeExemplo } from '../js/core/sincronia.js';
 import { criarStore } from '../js/data/store.js';
 import { criarAdaptadorMemoria } from '../js/data/adapters/local.js';
 
@@ -144,4 +144,15 @@ test('alterações feitas ao mesmo tempo nos dois aparelhos são juntadas, sem p
   }
   assert.ok(iguais(dadosDaNuvem(A.store.estadoBruto()), dadosDaNuvem(B.store.estadoBruto())));
   A.sinc.parar(); B.sinc.parar();
+});
+
+test('navegador novo só com dados de exemplo: a nuvem vale inteira e o que foi excluído lá não volta', () => {
+  const local = com({ obras: [{ id: 'o-antiga', nome: 'Obra de exemplo', demo: true }], fas: [{ id: 'fa-1', numero: 'FA-001', demo: true }] });
+  const nuvem = com({ obras: [{ id: 'o-real', nome: 'Obra real' }], fas: [{ id: 'fa-9', numero: 'FA-009' }] });
+  assert.equal(soDadosDeExemplo(local), true);
+  const r = juntar(local, local, nuvem); // é o que o motor faz quando o aparelho só tem exemplo
+  assert.deepEqual(r.obras.map(o => o.id), ['o-real']);
+  assert.deepEqual(r.fas.map(f => f.numero), ['FA-009']);
+  // com qualquer dado real no aparelho, ele não é tratado como "só exemplo" (e nada dele se perde)
+  assert.equal(soDadosDeExemplo(com({ obras: [{ id: 'x', nome: 'Minha obra' }] })), false);
 });

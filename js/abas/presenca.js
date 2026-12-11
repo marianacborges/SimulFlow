@@ -139,6 +139,7 @@ function viewPlanilha(ctx) {
 
 function viewLeitura(ctx) {
   const con = conexao();
+  if (!ctx.pode('presenca', true)) return html`${cabecalho('Leitura de presença', '')}<div class="panel"><p class="muted">Somente visualização: registrar leituras de crachá exige permissão de alteração nesta aba.</p></div>`;
   return html`<div data-host-leitor></div>
     <p class="muted small" style="text-align:center;margin-top:14px">No celular, você também pode abrir só a tela de leitura: <a class="link" href="leitura.html">leitura.html</a>.${ehAdminPlanilha(con) ? ' Gere o link do celular em Conexão.' : ''}</p>`;
 }

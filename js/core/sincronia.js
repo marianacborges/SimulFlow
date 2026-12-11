@@ -3,7 +3,12 @@
 // que este aparelho viu; se outro aparelho gravou antes, junta as duas versões (sync-merge.js) e tenta de novo.
 // Quando sincroniza: logo depois de uma alteração, ao receber o aviso em tempo real, ao voltar para a tela,
 // quando a internet volta e numa consulta leve de tempos em tempos (rede de segurança).
-import { dadosDaNuvem, iguais, juntar } from '../data/sync-merge.js';
+import { dadosDaNuvem, iguais, juntar, COLECOES_NUVEM } from '../data/sync-merge.js';
+
+/** O aparelho só tem os dados de exemplo (primeira vez neste navegador): nada dele deve ir para a nuvem. */
+export function soDadosDeExemplo(dados) {
+  return COLECOES_NUVEM.filter(c => c !== 'auditoria').every(c => (dados?.[c] || []).every(r => r?.demo === true));
+}
 import { uid } from './util.js';
 
 const CHAVE_BASE = 'simulflow.nuvem.base';
@@ -77,7 +82,9 @@ export function iniciarSincronia(store, nuvem, opcoes = {}) {
         continue;
       }
       if (!base?.dados) gravarJSON(arm, CHAVE_COPIA, { em: new Date().toISOString(), dados: local });
-      const juntos = juntar(base?.dados || null, local, remoto.dados);
+      // Sem base e só com dados de exemplo: a nuvem vale inteira (o que foi excluído lá não volta deste aparelho).
+      const baseUsada = base?.dados || (soDadosDeExemplo(local) ? local : null);
+      const juntos = juntar(baseUsada, local, remoto.dados);
       // Alguém mexeu no aparelho enquanto a nuvem respondia: recomeça com os dados atuais.
       if (!iguais(locais(), local)) continue;
       if (!iguais(juntos, local)) aplicar(juntos);

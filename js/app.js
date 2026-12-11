@@ -37,6 +37,7 @@ function aposEntrar(login, senha) {
 
 function usuarioAtual() {
   // Relê do store para refletir alterações (ex.: host mudou permissões).
+  if (usuario?.visitante) return usuario;
   return usuario ? store.obter('usuarios', usuario.id) || null : null;
 }
 
@@ -128,6 +129,9 @@ async function primeiraCarga() {
 }
 
 function telaInicial(mensagem = '') {
+  // Link de visitante (?visitante): entra direto, só para ver.
+  if (auth.linkDeVisitante() && !auth.usuarioDaSessao(store)) auth.iniciarSessaoVisitante();
+  if (auth.usuarioDaSessao(store)?.visitante) { usuario = auth.usuarioDaSessao(store); return montarShell(); }
   if (store.todos('usuarios').length === 0) return telaCriarHost();
   usuario = auth.usuarioDaSessao(store);
   if (!usuario) return telaLogin(mensagem);
@@ -136,6 +140,8 @@ function telaInicial(mensagem = '') {
 }
 
 function encerrar(msg) {
+  // Quem sai do modo visitante vai para a tela de login normal (o link perde o ?visitante).
+  if (usuario?.visitante && auth.linkDeVisitante()) { try { history.replaceState(null, '', location.pathname + location.hash); } catch { /* sem histórico */ } }
   auth.sair();
   usuario = null;
   roteador?.parar();
@@ -271,6 +277,7 @@ function levarSenhaParaPlanilha(senhaAtual, senhaNova) {
 }
 
 function alterarMinhaSenha() {
+  if (usuario?.visitante) { toast('No modo visitante não há senha: entre com uma conta para alterar dados.'); return; }
   modal({
     titulo: 'Alterar minha senha', descricao: usuario.nome,
     corpo: html`<div class="form-grid">${campoSenha('atual', 'Senha atual')}${campoSenha('senha', 'Nova senha', 'new-password')}${campoSenha('confirmacao', 'Confirmar nova senha', 'new-password')}</div>`,
@@ -361,7 +368,7 @@ function atualizarShell() {
   nav.innerHTML = String(html`${config.abas.filter(a => a.visivel !== false && pode(u, a.id)).map(a => html`<a href="#/${a.id}" data-aba="${a.id}" title="${a.titulo}" class="nav-link ${a.id === atual ? 'active' : ''}">${ic(a.icone, 18)}<span class="nav-label">${a.titulo}</span>${a.id === 'notificacoes' && n ? html`<span class="nav-count">${n}</span>` : ''}</a>`)}`);
   document.getElementById('avatar').textContent = iniciais(u.nome);
   document.getElementById('nome-usuario').textContent = u.nome;
-  document.getElementById('perfil-usuario').textContent = u.host ? 'Host / Administrador' : u.area;
+  document.getElementById('perfil-usuario').textContent = u.host ? 'Host / Administrador' : u.visitante ? 'Somente visualização' : u.area;
   const contador = document.querySelector('#sino .notify-count');
   contador.hidden = !n;
   contador.textContent = n > 99 ? '99+' : String(n);

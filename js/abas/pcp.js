@@ -7,6 +7,7 @@ import { tabelaOPs, cliquesOP, badgeOP, progressoDaOP, formOP } from '../compone
 import { controleEstado, formCamposExtras, mostrarCamposExtras, opcoesUsuarios, abrirHistorico } from '../componentes/comuns.js';
 import { progressoOP, opAtrasada, faAtrasada, statusExibidoFA, proximosStatusFA, percentual, statusItem } from '../data/regras.js';
 import { baixarCSV } from '../core/exportar.js';
+import { secaoFichaFA, imprimirFichaFA } from '../componentes/fa-documento.js';
 
 const estado = { op: { busca: '', status: '', setor: '', periodo: '', ordem: 'numero', obra: '', pagina: 1 }, fa: { busca: '', status: '', setor: '', obra: '' } };
 let ultimaQuery = '';
@@ -134,7 +135,8 @@ function viewFA(ctx, id) {
         <td>${badge(statusItem(i, store.obter('ciclos', i.cicloId), store.todos('ensaios'), hoje(), extras))}</td></tr>`)}</tbody></table></div>` : html`<p class="muted">Nenhum item vinculado.</p>`}
     </section><aside class="panel"><h3>Histórico</h3>
       ${reg.length ? reg.map(a => html`<div class="alert-item"><div class="alert-copy"><strong>${a.acao}</strong>${a.antes?.status ? html`<p>${a.antes.status} → ${a.depois?.status}</p>` : ''}${a.nota ? html`<p>${a.nota}</p>` : ''}<small>${dataHora(a.em)} · ${a.ator}</small></div></div>`) : vazio()}
-    </aside></div>`;
+    </aside></div>
+    ${secaoFichaFA(ctx, fa)}`;
 }
 
 function formFA(ctx, fa = null, inicial = {}) {
@@ -192,6 +194,7 @@ export default {
         'fa-nova': () => formFA(ctx),
         'fa-editar': d => formFA(ctx, ctx.store.obter('fas', d.id)),
         'fa-status': d => modalStatusFA(ctx, ctx.store.obter('fas', d.id)),
+        'fa-ficha-pdf': d => imprimirFichaFA(ctx, ctx.store.obter('fas', d.id)),
         'fa-historico': d => { const fa = ctx.store.obter('fas', d.id); abrirHistorico(ctx.store, fa.numero, a => a.entidadeId === fa.id); },
         'fa-csv': () => baixarCSV('fas', listaFAs(ctx).map(fa => ({ FA: fa.numero, Titulo: fa.titulo, Obra: ctx.store.obter('obras', fa.obraId)?.nome || '', OP: ctx.store.obter('ops', fa.opId)?.numero || '', Origem: fa.setorOrigem, Destino: fa.setorDestino, Itens: fa.itemIds.map(i => ctx.store.obter('itens', i)?.codigo).join(', '), Responsavel: fa.responsavelNome, Prazo: fa.prazo, Status: statusExibidoFA(fa) }))),
       },
