@@ -297,3 +297,8 @@ details.multi[open] .check-list { margin-top: 6px; background: var(--card); }
 
 .observacoes-roteiro textarea { width: 100%; min-height: 140px; }
 .obs-texto { white-space: pre-wrap; margin: 0; }
+
+/* FAs ligadas ao item, no roteiro */
+.fas-item { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; margin: 10px 0 14px; }
+.fas-item .field-label { margin: 0; }
+.fa-chip { display: inline-flex; align-items: center; gap: 8px; padding: 6px 10px; border: 1px solid var(--border); border-radius: 10px; background: var(--card); font-size: 14px; }

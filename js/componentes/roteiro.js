@@ -3,7 +3,7 @@
 // Os processos e materiais são cadastrados no formulário do item (Projetos/Obras › Novo item).
 import { html, raw, ic, botao, badge, campo, seletor, modal, toast, vazio, progresso, cabecalho, stat } from '../core/ui.js';
 import { numero, dataHora, data } from '../core/util.js';
-import { pecasDoItem, rotuloPeca, execucaoAtual, resumoRoteiro, materiaisDoItem, resolverMaterial } from '../data/regras.js';
+import { pecasDoItem, rotuloPeca, execucaoAtual, resumoRoteiro, materiaisDoItem, resolverMaterial, statusExibidoFA } from '../data/regras.js';
 import { conexao, chamar } from '../core/conexao.js';
 
 const ICONE = { 'concluída': 'check', 'aguardando inspeção': 'clock', reprovada: 'x', pendente: '' };
@@ -90,6 +90,13 @@ export function secaoRoteiroItem(ctx, item, { pagina = false } = {}) {
       return html`<tr><td><strong>${rotuloPeca(item, s.p)}</strong></td><td>${s.ultimo.proc.nome}</td><td>${badge(ROTULO[ex.status] || ex.status, TOM[ex.status])}</td><td>${feitoPor(ex)}</td><td>${dataHora(ex.criadoEm)}</td>
         <td>${s.proximo ? s.proximo.proc.nome : badge('Peça pronta', 'green')}</td></tr>`; })}
     </tbody></table></div>${situacao.length > LIMITE_SITUACAO ? html`<div class="table-footer"><span>Mostrando as ${LIMITE_SITUACAO} peças com registro mais recente de ${situacao.length}.</span></div>` : ''}</div>` : '';
+  // FAs ligadas ao item, com acesso direto (PCP › FAs).
+  const fas = store.filtrar('fas', f => (f.itemIds || []).includes(item.id)).sort((a, b) => String(b.criadoEm || '').localeCompare(String(a.criadoEm || '')));
+  const verPCP = ctx.pode?.('pcp');
+  const faixaFAs = html`<div class="fas-item"><span class="field-label">FAs do item</span>${fas.length ? fas.map(f => { const st = statusExibidoFA(f);
+    const texto = html`<strong>${f.numero}</strong> · ${f.titulo}`;
+    return html`<span class="fa-chip">${verPCP ? html`<a class="link" href="#/pcp/fa/${f.id}" title="Abrir a ${f.numero}">${texto}</a>` : texto} ${badge(st)}</span>`; })
+    : html`<span class="muted small">Nenhuma FA ligada a este item.</span>`}</div>`;
   const materiais = materiaisDoItem(item, execucoes, store.todos('materiais'));
   const tabelaMat = materiais.length ? html`<div class="table-wrap"><div class="table-head"><h3>Materiais do item</h3></div><div class="table-scroll"><table><thead><tr><th>Material</th><th>Gasto em</th><th>Necessário</th><th>Consumido</th><th>A consumir</th><th>Em estoque</th><th>Situação</th></tr></thead><tbody>
     ${materiais.map(l => { const m = l.material; const un = m?.unidade || l.linha.unidade; const proc = item.processos.find(p => p.id === l.linha.processoId);
@@ -99,9 +106,10 @@ export function secaoRoteiroItem(ctx, item, { pagina = false } = {}) {
         <td>${!m ? badge('Não cadastrado no Almoxarifado', 'amber') : falta > 0 ? badge(`Faltam ${qtd(falta, un)}`, 'red') : badge('Estoque suficiente', 'green')}</td></tr>`; })}
     </tbody></table></div></div>` : '';
   return html`<section class="section roteiro" id="roteiro-${item.id}">
-    ${pagina ? html`<div class="section-title"><h2>Processos por peça</h2></div>` : html`<div class="section-title"><h2>${item.codigo}${item.descricao ? ' · ' + item.descricao : ''} <span class="count-pill">${r.pecasProntas}/${n} prontas</span></h2>
+    ${pagina ? html`<div class="section-title"><h2>Processos por peça</h2></div>` : html`<div class="section-title"><h2>${item.codigo}${item.serie ? ' · ' + item.serie : ''}${item.descricao ? ' · ' + item.descricao : ''} <span class="count-pill">${r.pecasProntas}/${n} prontas</span></h2>
       <div class="toolbar"><a class="btn outline sm" href="#/projetos/item/${item.id}">${ic('file')}<span>Página do roteiro</span></a></div></div>`}
     <div class="roteiro-resumo">${progresso(r.pct, `${r.concluidas} de ${r.total} processos concluídos`)}</div>
+    ${faixaFAs}
     ${tabelaSituacao}${grade}${tabelaMat}</section>`;
 }
 

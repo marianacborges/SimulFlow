@@ -66,11 +66,11 @@ function viewQuadro(ctx) {
 function viewFabricacao(ctx) {
   const { store } = ctx;
   const itens = store.filtrar('itens', i => temRoteiro(i) && !i.arquivado && !store.obter('obras', i.obraId)?.arquivado)
-    .sort((a, b) => a.codigo.localeCompare(b.codigo, 'pt-BR', { numeric: true }));
+    .sort((a, b) => a.codigo.localeCompare(b.codigo, 'pt-BR', { numeric: true }) || String(a.serie || '').localeCompare(String(b.serie || ''), 'pt-BR', { numeric: true }));
   if (ctx.query?.item && itens.some(i => i.id === ctx.query.item)) estado.fab.item = ctx.query.item;
   const itemId = itens.some(i => i.id === estado.fab.item) ? estado.fab.item : itens[0]?.id || '';
   const item = store.obter('itens', itemId);
-  const rotulo = i => { const r = resumoRoteiro(i, store.filtrar('execucoes', e => e.itemId === i.id)); return `${store.obter('obras', i.obraId)?.nome || ''} › ${i.codigo}${i.descricao ? ' · ' + i.descricao : ''} · ${r.pecasProntas}/${r.pecas} prontas`; };
+  const rotulo = i => { const r = resumoRoteiro(i, store.filtrar('execucoes', e => e.itemId === i.id)); return `${store.obter('obras', i.obraId)?.nome || ''} › ${i.codigo}${i.serie ? ' · ' + i.serie : ''}${i.descricao ? ' · ' + i.descricao : ''} · ${r.pecasProntas}/${r.pecas} prontas`; };
   return html`${cabecalho('Fabricação', '')}
     ${itens.length ? html`<div class="filters">${filtro('fab.item', itens.map(i => ({ v: i.id, t: rotulo(i) })), itemId, 'Item')}</div>${secaoRoteiroItem(ctx, item)}`
       : vazio('Nenhum item com processos. Os processos e materiais são cadastrados no item, em Projetos/Obras › Novo item.')}`;
