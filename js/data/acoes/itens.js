@@ -28,8 +28,10 @@ export function salvarItem(store, u, dados) {
       exigir(sp && obraRaiz(store, sp.id)?.id === raiz.id && sp.id !== raiz.id, 'Sub-projeto inválido');
     }
     const codigo = exigirTexto(dados.codigo, 'o número/código do item');
-    exigir(!store.achar('itens', i => i.obraId === raiz.id && i.codigo.toLowerCase() === codigo.toLowerCase() && i.id !== dados.id), 'Já existe um item com este número nesta obra');
     const serie = String(dados.serie || '').trim();
+    // O mesmo modelo (ex.: T-24) pode se repetir na obra, desde que cada peça tenha o seu número de série (ex.: ET-24-001).
+    const mesmoNumero = store.filtrar('itens', i => i.obraId === raiz.id && i.codigo.toLowerCase() === codigo.toLowerCase() && i.id !== dados.id);
+    exigir(!mesmoNumero.length || (serie && !mesmoNumero.some(i => !i.serie)), 'Já existe um item com este número nesta obra. Para repetir o modelo, informe o número de série (ET) em todos eles.');
     if (serie) exigir(!store.achar('itens', i => i.serie && i.serie === serie && i.id !== dados.id), 'Número de série já cadastrado');
     const opNumero = String(dados.opNumero || '').trim();
     if (opNumero) exigir(store.achar('ops', o => o.numero === opNumero), 'OP vinculada não encontrada');

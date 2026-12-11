@@ -218,7 +218,7 @@ export function paginaRoteiro(ctx, item) {
   const obs = item.observacoesRoteiro;
   const temProcessos = (item.processos || []).length > 0;
   return html`<p class="muted small"><a class="link" href="#/projetos">Projetos/Obras</a> / <a class="link" href="#/projetos/obra/${obra?.id}">${obra?.nome || 'Projeto'}</a>${sub ? html` / <a class="link" href="#/projetos/obra/${sub.id}">${sub.nome}</a>` : ''} / ${item.codigo}</p>
-    ${cabecalho(`Roteiro · ${item.codigo}${item.descricao ? ' · ' + item.descricao : ''}`, [pedido ? `Pedido ${pedido.numero}` : '', item.prazo ? `prazo ${data(item.prazo)}` : '', item.opNumero || ''].filter(Boolean).join(' · '), html`
+    ${cabecalho(`Roteiro · ${item.codigo}${item.serie ? ' · ' + item.serie : ''}${item.descricao ? ' · ' + item.descricao : ''}`, [pedido ? `Pedido ${pedido.numero}` : '', item.prazo ? `prazo ${data(item.prazo)}` : '', item.opNumero || ''].filter(Boolean).join(' · '), html`
       ${botao('Editar item', { acao: 'item-editar', dados: { id: item.id }, v: 'outline', icone: 'edit', desab: item.arquivado || !regra('editarItens') })}
       ${botao('Histórico', { acao: 'item-historico', dados: { id: item.id }, v: 'outline', icone: 'history' })}`)}
     ${temProcessos ? html`<div class="stats">${stat({ rotulo: 'Peças prontas', valor: `${r.pecasProntas}/${r.pecas}`, icone: 'check', cor: 'green', rodape: 'Todos os processos concluídos' })}
